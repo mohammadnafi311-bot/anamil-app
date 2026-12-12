@@ -4,11 +4,11 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#24504D">
+<meta name="theme-color" content="#1B242C">
 <title>أنامل مختصة</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="أنامل مختصة">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -20,9 +20,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
-  --teal:#3F8F8A; --teal-d:#24504D; --teal-l:#E7F1F0; --teal-ll:#F2F8F7;
-  --gold:#B98D3E; --gold-d:#8E6A2A; --gold-l:#F7EFE0;
-  --bg:#F4F6F5; --card:#fff; --ink:#1D2A29; --mut:#6A7A78; --line:#E2E8E7;
+  /* ألوان مأخوذة من شعار ASHWAQITA: كحلي غامق + ذهبي معدني + لمسة فيروزي */
+  --teal:#2A3640; --teal-d:#1B242C; --teal-l:#F1E8D6; --teal-ll:#FBF7EF;
+  --gold:#C29B4E; --gold-d:#8A6727; --gold-l:#F5ECD9; --gold-hi:#E6CB8C;
+  --turq:#2C9C95;
+  --g-gold:linear-gradient(135deg,#E8CD8F 0%,#C9A257 45%,#9E7734 100%);
+  --g-navy:linear-gradient(160deg,#33414D 0%,#1B242C 100%);
+  --bg:#F7F3EC; --card:#fff; --ink:#1E252B; --mut:#7C746A; --line:#ECE3D3;
   --red:#C0443C; --red-l:#FBEAE9; --amber:#A86A12; --amber-l:#FFF3DF; --green:#2E7D57; --green-l:#E5F4EC;
   --r:16px; --r-sm:11px;
   --sh:0 1px 2px rgba(20,40,38,.05),0 4px 14px rgba(20,40,38,.06);
@@ -280,6 +284,132 @@ select.inp{background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%
 #toast.show{opacity:1;transform:translate(-50%,0)}
 #toast.err{background:var(--red)}
 #toast.ok{background:var(--green)}
+
+/* =================== الهوية الذهبية =================== */
+.btn{background:var(--g-navy);box-shadow:0 4px 12px rgba(27,36,44,.18)}
+.btn.gold{background:var(--g-gold);color:#1B242C;box-shadow:0 6px 16px rgba(158,119,52,.3)}
+.btn.ghost{box-shadow:none;border-color:var(--line);color:var(--teal-d)}
+.btn.danger{background:var(--red);box-shadow:none}
+.btn.gold .spin{border-color:rgba(27,36,44,.25);border-top-color:#1B242C}
+.link{color:var(--gold-d)}
+.inp:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(194,155,78,.18)}
+.chip.on{background:var(--teal);border-color:var(--teal);color:var(--gold-hi)}
+.tag{background:var(--gold-l);color:var(--gold-d)}
+.card,.list,.stat,.rv-card{border:1px solid var(--line);box-shadow:0 1px 2px rgba(60,45,20,.04),0 6px 18px rgba(60,45,20,.05)}
+.sec{color:var(--gold-d);display:flex;align-items:center;gap:6px}
+.sec:before{content:"✦";color:var(--gold);font-size:.75rem}
+.pg-h{color:var(--teal-d)}
+.switch-row input{accent-color:var(--gold-d)}
+
+/* الدخول: خلفية كحلية مثل الشعار */
+.login,.pin-screen{background:radial-gradient(120% 70% at 50% -10%,#3A4855 0%,#222D36 45%,#161E25 100%);color:#F4EEE3}
+.login .muted,.pin-screen .muted,.login .foot-note{color:#B8AE9D}
+.brand-block h1{background:var(--g-gold);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:1.75rem}
+.logo.lg.img{box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 0 1px rgba(230,203,140,.35)}
+.user-card{background:rgba(255,255,255,.06);border:1px solid rgba(230,203,140,.22);box-shadow:none;color:#F4EEE3;backdrop-filter:blur(6px)}
+.user-card small{color:#B8AE9D}
+.user-card.last{border-color:var(--gold)}
+.user-card .avatar,.pin-screen .avatar{background:var(--g-gold);color:#1B242C}
+.pin-screen h2{color:#F4EEE3}
+.pin-screen .back{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.12);color:#F4EEE3}
+.dots i{border-color:var(--gold)} .dots i.on{background:var(--gold)}
+.pad button{background:rgba(255,255,255,.07);color:#F4EEE3;box-shadow:none;border:1px solid rgba(255,255,255,.08)}
+.pad button:active{background:rgba(230,203,140,.25)}
+.pad .k-ok{background:var(--g-gold);color:#1B242C;border:0}
+.pad .k-del{background:transparent;border:0}
+.pin-screen .link{color:var(--gold-hi)}
+.pin-err{color:#FF9C92}
+.pin-screen .lock-ic{background:rgba(230,203,140,.15)}
+.pin-screen .f-lab{color:#F4EEE3}
+.center-msg{background:var(--bg)}
+
+/* الشريط العلوي والسفلي */
+.top{background:var(--g-navy);border-bottom:1px solid rgba(230,203,140,.35);color:#F4EEE3}
+.top-brand b{color:var(--gold-hi)}
+.top-brand small{color:#C9C0B0}
+.nav{background:rgba(255,255,255,.97);border-top:1px solid var(--line)}
+.nav button{position:relative}
+.nav button.on{color:var(--teal-d)}
+.nav button.on svg{stroke:var(--gold-d)}
+.nav button.on:before{content:"";position:absolute;top:-6px;width:28px;height:3px;border-radius:3px;background:var(--g-gold)}
+
+/* الرئيسية */
+.hello h1{color:var(--teal-d)}
+.hello p{color:var(--gold-d);font-weight:500}
+.form-card{background:var(--g-navy);border:1px solid rgba(230,203,140,.35);box-shadow:0 10px 26px rgba(27,36,44,.28);position:relative;overflow:hidden}
+.form-card:after{content:"";position:absolute;inset:-40% -20% auto auto;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(230,203,140,.22),transparent 70%)}
+.form-card .fc-ic{background:rgba(230,203,140,.16);color:var(--gold-hi);border:1px solid rgba(230,203,140,.3)}
+.form-card b{color:#FBF4E4}
+.form-card .fc-go{background:var(--g-gold);color:#1B242C;position:relative;z-index:1}
+.stat{border-top:3px solid var(--gold)}
+.stat b{color:var(--teal-d)}
+.stat.err{border-top-color:var(--red)} .stat.warn{border-top-color:var(--amber)}
+.bar{background:var(--gold-l)} .bar i{background:var(--g-gold)}
+.prog{background:var(--gold-l);color:var(--gold-d)}
+.alert{border:1px solid #F0DDB5}
+
+/* الاستبيان */
+.wiz-top{background:var(--g-navy);color:#F4EEE3}
+.wiz-top .icon-btn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14);color:#F4EEE3}
+.wiz-top small{color:#C9C0B0}
+.wiz-top .btn.ghost{background:rgba(255,255,255,.08);color:#F4EEE3;border-color:rgba(255,255,255,.18)}
+.save-st{color:#9FD9B8} .save-st.bad{color:#F5C77A}
+.steps{background:var(--teal-d);padding-top:4px;top:calc(60px + var(--safe-t))}
+.steps i{background:rgba(255,255,255,.16)}
+.steps i.done{background:var(--gold-d)}
+.steps i.cur{background:var(--g-gold)}
+.step-h{color:var(--teal-d)}
+.step-h:before{background:var(--g-gold)}
+.pick-btn{border-color:#D9C08C;background:var(--teal-ll);color:var(--teal-d)}
+.prod-sel{border-color:var(--gold)}
+.step-b{background:var(--gold-l);color:var(--gold-d)}
+.rv-card.uses{border-color:var(--gold);background:#FFFBF2}
+.done-ic{background:var(--g-gold);color:#1B242C;box-shadow:0 10px 26px rgba(158,119,52,.35)}
+.hist-card{background:var(--teal-ll);border:1px solid var(--line)}
+.hist-item .mix{color:var(--teal-d)}
+.note-box{background:var(--teal-ll);color:var(--teal-d);border:1px solid var(--line)}
+.fb-field{background:var(--teal-ll)}
+.fb-field.open{border-color:var(--gold)}
+.rep-card.team{background:var(--teal-ll);border-color:var(--line)}
+.sheet:before{background:#D9CDB6}
+.big-qty{color:var(--teal-d)}
+
+/* نقطة الشرح */
+.tip{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--gold-l);color:var(--gold-d);font-size:.75rem;font-weight:800;vertical-align:middle;margin-inline-start:6px;border:1px solid #E6D3AA;flex:none;line-height:1}
+.pin-screen .tip,.top .tip,.wiz-top .tip{background:rgba(230,203,140,.2);color:var(--gold-hi);border-color:rgba(230,203,140,.35)}
+.tip-body{font-size:1rem;line-height:1.9;color:var(--ink)}
+
+/* حقل إضافي + الأوقات التلقائية */
+.add-extra{display:flex;align-items:center;gap:8px;width:100%;padding:11px 14px;border-radius:12px;border:1px dashed #D9C08C;color:var(--gold-d);font-weight:700;background:transparent}
+.field.auto-time{background:var(--teal-ll);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.at-row{display:flex;align-items:center;gap:8px}
+.at-lab{flex:1;font-weight:700;font-size:.92rem;color:var(--teal-d)}
+.at-inp{width:120px;flex:none;min-height:40px;text-align:center}
+
+/* المخزون */
+.stock-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 12px}
+.stock-sum button{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 8px;text-align:center}
+.stock-sum button b{display:block;font-size:1.35rem;font-weight:800;color:var(--teal-d)}
+.stock-sum button small{font-size:.74rem}
+.stock-sum button.on{background:var(--teal);border-color:var(--teal)}
+.stock-sum button.on b{color:var(--gold-hi)} .stock-sum button.on small{color:#D9D0C0}
+.stock-sum .err b{color:var(--red)} .stock-sum .warn b{color:var(--amber)}
+.order-bar{display:flex;align-items:center;gap:12px;width:100%;background:var(--g-navy);color:#F4EEE3;border-radius:14px;padding:12px 14px;margin-bottom:12px;text-align:start;border:1px solid rgba(230,203,140,.3)}
+.order-bar b{color:var(--gold-hi)} .order-bar small{color:#C9C0B0}
+.order-bar .n{margin-inline-start:auto;background:var(--g-gold);color:#1B242C;border-radius:99px;padding:2px 10px;font-weight:800}
+.act-list{display:grid;gap:10px;margin:14px 0}
+.act-item{display:flex;align-items:center;gap:12px;width:100%;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;text-align:start}
+.act-item:active{background:var(--teal-ll)}
+.act-item .ai-ic{width:42px;height:42px;border-radius:12px;background:var(--gold-l);display:flex;align-items:center;justify-content:center;font-size:1.25rem;flex:none}
+.act-item b{display:block;color:var(--teal-d)}
+.act-item:disabled{opacity:.5}
+.act-item.main{background:var(--g-navy);border-color:rgba(230,203,140,.3)}
+.act-item.main b{color:var(--gold-hi)} .act-item.main small{color:#C9C0B0}
+.act-item.main .ai-ic{background:rgba(230,203,140,.18)}
+.p-head{background:var(--g-navy);color:#F4EEE3;border-radius:16px;padding:16px;border:1px solid rgba(230,203,140,.3)}
+.p-head small{color:#C9C0B0}
+.p-head .big-qty{color:var(--gold-hi)}
+.p-head .muted{color:#C9C0B0!important}
 </style>
 </head>
 <body>
@@ -336,6 +466,12 @@ const ic={
 const HAS_IMG=!/google(usercontent)?\.com$/.test(location.hostname);
 const logo=(c)=>{c=c||'';return HAS_IMG?`<div class="logo img ${c}"><img src="${c==='lg'?'icon-512.png':'icon-192.png'}" alt="" onerror="this.parentNode.className='logo ${c}';this.remove()">أ</div>`:`<div class="logo ${c}">أ</div>`};
 const avatar=(n,c)=>`<div class="avatar ${c||''}">${esc(String(n||'؟').trim().charAt(0))}</div>`;
+// نقطة شرح صغيرة (؟) تفتح توضيحًا عند الضغط
+const tip=(t,title)=>`<button type="button" class="tip" data-a="tip" data-t="${esc(t)}"${title?` data-h="${esc(title)}"`:''} aria-label="توضيح">؟</button>`;
+A.tip=el=>openSheet(`${sheetHead(el.dataset.h||'توضيح')}<p class="tip-body">${esc(el.dataset.t)}</p><button class="btn wide" data-a="closeSheet" style="margin-top:14px">فهمت</button>`);
+// أسماء أوضح لحركات المخزون (المخزّن في الجدول يبقى كما هو)
+const MOVE_LABEL={'توريد':'استلام بضاعة','جرد':'عدّ وتصحيح الكمية','جرد أولي':'أول تسجيل للكمية','تعديل':'تالف / هدر','استهلاك':'استُخدم في خدمة','إلغاء استهلاك':'رجع (خدمة ملغاة)','حذف منتج':'حذف المنتج'};
+const moveLabel=t=>MOVE_LABEL[t]||t;
 const splash=(t)=>`<div class="center-msg">${logo('lg')}<span class="muted">${esc(t||'جاري التحميل…')}</span></div>`;
 
 let toastT;
@@ -660,12 +796,12 @@ function drawDash(d){
   <div class="stats">
     <div class="stat"><b>${d.todayCount}</b><small>خدمة مسجلة اليوم</small></div>
     <div class="stat"><b>${d.monthCount}</b><small>خدمة هذا الشهر</small></div>
-    <button class="stat ${d.low.length?'err':''}" data-a="goStock" data-f="low"><b>${d.low.length}</b><small>منتج منخفض</small></button>
-    <button class="stat ${d.untracked?'warn':''}" data-a="goStock" data-f="untracked"><b>${d.untracked}</b><small>منتج بدون كمية${d.productCount?` من ${d.productCount}`:''}</small></button>
-    ${d.avgCost!=null?`<div class="stat wide"><b>${fmtN(d.avgCost)} <span style="font-size:1rem">ر.س</span></b><small>متوسط تكلفة المواد للخدمة هذا الشهر</small></div>`:''}
+    <button class="stat ${d.low.length?'err':''}" data-a="goStock" data-f="low"><b>${d.low.length}</b><small>منتج قرب يخلص</small></button>
+    <button class="stat ${d.untracked?'warn':''}" data-a="goStock" data-f="untracked"><b>${d.untracked}</b><small>منتج كميته غير مسجلة${d.productCount?` من ${d.productCount}`:''}</small></button>
+    ${d.avgCost!=null?`<div class="stat wide"><b>${fmtN(d.avgCost)} <span style="font-size:1rem">ر.س</span></b><small>متوسط تكلفة المواد للخدمة هذا الشهر ${tip('مجموع تكلفة المواد المستخدمة في خدمات هذا الشهر، مقسوم على عدد الخدمات. ينحسب من سعر العبوة اللي كتبتيه لكل منتج، والمنتجات بدون سعر ما تدخل فيه.','متوسط التكلفة')}</small></div>`:''}
   </div>
   ${d.productCount===0?`<div class="alert"><div class="grow"><b>المخزون فاضي</b><br><small>ابدئي بإضافة المنتجات (البودرة، الصبغات، الأكسجين، المصححات) من صفحة المخزون.</small></div><button class="btn sm" data-a="goStock" data-f="all">المخزون</button></div>`:''}
-  ${d.working.length?`<h3 class="sec">يعملن الآن (${d.working.length})</h3><div class="list">${d.working.map(w=>`<div class="li">${avatar(w.staff,'sm')}<div class="grow"><b>${esc(w.client||'عميلة')}</b><small>${esc(w.staff)} · ${esc(w.form)} · آخر حفظ ${esc(String(w.updated).slice(11,16))}</small></div><span class="prog">${w.step}/${w.steps}</span></div>`).join('')}</div>`:''}
+  ${d.working.length?`<h3 class="sec">يعملن الآن (${d.working.length}) ${tip('استبيانات بدأتها الموظفات وما ضغطن "تم" بعد. الرقم على اليسار يعني وصلت أي صفحة.','يعملن الآن')}</h3><div class="list">${d.working.map(w=>`<div class="li">${avatar(w.staff,'sm')}<div class="grow"><b>${esc(w.client||'عميلة')}</b><small>${esc(w.staff)} · ${esc(w.form)} · آخر حفظ ${esc(String(w.updated).slice(11,16))}</small></div><span class="prog">${w.step}/${w.steps}</span></div>`).join('')}</div>`:''}
   ${d.low.length?`<h3 class="sec">منخفض ويحتاج طلب</h3><div class="list">${d.low.map(p=>`<button class="li" data-a="openProduct" data-id="${esc(p.id)}"><div class="grow"><b>${esc(p.name)}</b><small>${esc(p.cat)} · حد التنبيه ${fmtN(p.min)} ${esc(p.unit)}</small></div><div class="end"><b style="color:var(--red)">${fmtN(p.qty)}</b><small>${esc(p.unit)}</small></div></button>`).join('')}</div>`:''}
   ${d.free.length?`<h3 class="sec">منتجات استُخدمت وغير مسجلة بالمخزون</h3><div class="list">${d.free.map(f=>`<div class="li"><div class="grow"><b>${esc(f.name)}</b><small>${f.count} مرة · ${fmtN(f.amount)} غ هذا الشهر</small></div><button class="btn sm ghost" data-a="addFreeProduct" data-name="${esc(f.name)}">أضيفيه</button></div>`).join('')}</div>`:''}
   ${d.top.length?`<h3 class="sec">الأكثر استهلاكًا هذا الشهر</h3><div class="card">${d.top.map(t=>`<div style="margin-bottom:10px"><div class="row2" style="justify-content:space-between"><span>${esc(t.name)}</span><b style="flex:none">${fmtN(t.amount)} ${esc(t.unit||'غ')}</b></div><div class="bar"><i style="width:${Math.round(t.amount/maxTop*100)}%"></i></div></div>`).join('')}</div>`:''}
@@ -686,18 +822,20 @@ function startForm(f,preview){
   if(!f)return;
   const data={};
   allFields(f).forEach(x=>{if(x.type==='time'&&x.autoNow==='open')data[x.id]=nowHM()});
-  S.wiz={clientId:uuid(),formId:f.id,form:f,step:0,data,preview:!!preview,saved:''};
+  S.wiz={clientId:uuid(),formId:f.id,form:f,step:0,data,shown:{},preview:!!preview,saved:''};
   persistLocal(true);
   renderWizard();
 }
 function renderWizard(){
   const w=S.wiz,f=w.form,n=f.steps.length,review=w.step>=n,st=review?null:f.steps[w.step];
+  w.shown=w.shown||{};
+  if(st){let ch=0;st.fields.forEach(x=>{if(x.type==='time'&&x.autoNow==='page'&&!w.data[x.id]){w.data[x.id]=nowHM();ch=1}});if(ch&&!w.preview)persistSoon()}
   app.innerHTML=`<div class="wiz">
   <header class="wiz-top"><button class="icon-btn" data-a="wizClose" aria-label="إغلاق">${ic.x}</button>
     <div class="wiz-title"><b>${esc(f.name)}${w.preview?' <span class="tag gold">معاينة</span>':''}</b><small>${review?'المراجعة والتأكيد':`الصفحة ${w.step+1} من ${n} · ${esc(st.title)}`}</small></div>
     <span class="save-st" id="saveSt">${esc(w.saved||'')}</span></header>
   <div class="steps">${f.steps.map((s,i)=>`<i class="${i<w.step?'done':i===w.step?'cur':''}" ${i<w.step?`data-a="wizJump" data-i="${i}"`:''}></i>`).join('')}<i class="${review?'cur':''}"></i></div>
-  <main class="wiz-body">${review?reviewHtml():`<h2 class="step-h">${esc(st.title)}</h2>${st.fields.map(fieldHtml).join('')||'<p class="empty">لا توجد حقول في هذه الصفحة.</p>'}`}</main>
+  <main class="wiz-body">${review?reviewHtml():`<h2 class="step-h">${esc(st.title)}</h2>${stepFieldsHtml(st)||'<p class="empty">لا توجد حقول في هذه الصفحة.</p>'}`}</main>
   <footer class="wiz-foot">${w.step>0?`<button class="btn ghost" data-a="wizBack">السابق</button>`:''}
   ${review?`<button class="btn gold big" data-a="wizSubmit" id="submitBtn">${w.preview?'إنهاء المعاينة':ic.check+' تم — حفظ وخصم من المخزون'}</button>`:`<button class="btn" data-a="wizNext">${w.step===n-1?'مراجعة':'التالي'} ‹</button>`}</footer></div>`;
   window.scrollTo(0,0);
@@ -724,7 +862,7 @@ function histDetails(r){
   return rows.join('');
 }
 function renderHist(box,list){
-  if(!list.length){box.innerHTML='<small>عميلة جديدة، ما لها زيارات مسجلة.</small>';return}
+  if(!list.length){box.innerHTML='<small>ما لها زيارات مسجلة في التطبيق بعد. (التطبيق ما يقرأ من ركاز، يعرض بس الزيارات اللي انسجلت فيه)</small>';return}
   box._list=list;
   box.innerHTML=`<div class="hist-card"><b>زيارات سابقة (${list.length})</b>${list.map((r,i)=>`<div class="hist-item"><div class="row2" style="justify-content:space-between"><span><b>${esc(r.at.slice(0,10))}</b> · ${esc(r.staff)} · ${esc(r.form)}</span>${r.formId===S.wiz.formId&&r.uses.length?`<button type="button" class="btn sm" style="flex:none" data-a="copyMix" data-i="${i}">نفس الخلطة</button>`:''}</div>${histDetails(r)}</div>`).join('')}</div>`;
 }
@@ -739,9 +877,25 @@ A.copyMix=el=>{
   persistLocal(true);
   toast(`تم نسخ ${n} منتج من الخلطة السابقة، راجعي الكميات في كل صفحة${miss?` · ${miss} منتج لم يعد متوفرًا`:''}`,'ok');
 };
+const hasVal=v=>v!=null&&v!==''&&!(typeof v==='object'&&!v.pid&&!v.name);
+const isHiddenExtra=x=>x.extra&&!x.required&&!(S.wiz.shown||{})[x.id]&&!hasVal(S.wiz.data[x.id]);
+function stepFieldsHtml(st){
+  return st.fields.map((x,i)=>{
+    if(isHiddenExtra(x)){const pr=st.fields[i-1];if(pr&&isHiddenExtra(pr))return `<div id="fld_${x.id}" hidden></div>`}
+    return fieldHtml(x);
+  }).join('');
+}
+function redrawStep(){const st=S.wiz.form.steps[S.wiz.step],b=$('.wiz-body');if(st&&b)b.innerHTML=`<h2 class="step-h">${esc(st.title)}</h2>${stepFieldsHtml(st)}`}
+A.showExtra=el=>{const id=el.dataset.f;S.wiz.shown=S.wiz.shown||{};S.wiz.shown[id]=1;redrawStep();const x=fieldById(id);if(x&&x.type==='product')openPicker(x);else{const i=$('#f_'+id);if(i)i.focus()}};
 function fieldHtml(x){
   const v=S.wiz.data[x.id];
-  const lab=`<label class="f-lab" for="f_${x.id}">${esc(x.label)}${x.required?' <em>*</em>':''}</label>`;
+  if(isHiddenExtra(x))return `<div class="field" id="fld_${x.id}"><button type="button" class="add-extra" data-a="showExtra" data-f="${x.id}">${ic.plus}<span>إضافة ${esc(x.label)} (اختياري)</span></button></div>`;
+  const tp=x.help?tip(x.help,x.label):'';
+  if(x.type==='time'&&x.autoNow){
+    const hint=x.autoNow==='submit'&&!v?'<small>ينسجل تلقائيًا لما تضغطين "تم"</small>':x.autoNow==='page'?'<small>انسجل تلقائيًا وقت فتح الصفحة، وعدّليه إذا لزم</small>':'';
+    return `<div class="field auto-time" id="fld_${x.id}"><div class="at-row"><span class="at-lab">${esc(x.label)}${tp}</span><input class="inp at-inp" id="f_${x.id}" data-f="${x.id}" value="${esc(v==null?'':v)}" type="time"><button type="button" class="btn ghost sm" data-a="timeNow" data-f="${x.id}">الآن</button></div>${hint}<div class="f-err"></div></div>`;
+  }
+  const lab=`<label class="f-lab" for="f_${x.id}">${esc(x.label)}${x.required?' <em>*</em>':''}${tp}</label>`;
   let b='';
   const val=esc(v==null?'':v);
   switch(x.type){
@@ -777,7 +931,7 @@ document.addEventListener('input',e=>{
 A.setText=el=>{S.wiz.data[el.dataset.f]=el.dataset.v;rerenderField(el.dataset.f);persistSoon()};
 A.pickChoice=el=>{const id=el.dataset.f;S.wiz.data[id]=S.wiz.data[id]===el.dataset.v?'':el.dataset.v;rerenderField(id);setErr(id,'');persistSoon()};
 A.timeNow=el=>{S.wiz.data[el.dataset.f]=nowHM();rerenderField(el.dataset.f);persistSoon()};
-A.clearProduct=el=>{delete S.wiz.data[el.dataset.f];rerenderField(el.dataset.f);persistSoon()};
+A.clearProduct=el=>{const id=el.dataset.f,x=fieldById(id);delete S.wiz.data[id];if(S.wiz.shown)delete S.wiz.shown[id];if(x&&x.extra)redrawStep();else rerenderField(id);persistSoon()};
 A.amtStep=el=>{const id=el.dataset.f,v=S.wiz.data[id];const n=Math.max(0,(Number(v.amount)||0)+Number(el.dataset.d));v.amount=String(n);rerenderField(id);setErr(id,'');persistSoon()};
 A.amtSet=el=>{const v=S.wiz.data[el.dataset.f];v.amount=el.dataset.v;rerenderField(el.dataset.f);setErr(el.dataset.f,'');persistSoon()};
 A.pickProduct=el=>openPicker(fieldById(el.dataset.f));
@@ -870,7 +1024,7 @@ function renderDone(r,w){
   const cf=clientField(w.form);
   app.innerHTML=`<div class="done-screen"><div class="done-ic">${ic.check}</div><h1 style="font-size:1.5rem">تم الحفظ</h1>
   <p class="muted">${esc(cf&&w.data[cf.id]||'')} · سجل رقم <b>${esc(r.id)}</b></p>
-  ${r.uses.length?`<div class="list">${r.uses.map(u=>`<div class="li"><div class="grow"><b>${esc(u.name)}</b><small>${esc(u.field)}${isAdmin()?(u.free?' · غير مسجل بالمخزون':(u.tracked===false?' · المنتج لم يُجرد بعد':'')):''}</small></div><span class="qty-neg">-${fmtN(u.amount)} ${esc(u.unit)}</span></div>`).join('')}</div>`:''}
+  ${r.uses.length?`<div class="list">${r.uses.map(u=>`<div class="li"><div class="grow"><b>${esc(u.name)}</b><small>${esc(u.field)}${isAdmin()?(u.free?' · غير موجود في المخزون (ما انخصم)':(u.tracked===false?' · المنتج كميته غير مسجلة':'')):''}</small></div><span class="qty-neg">-${fmtN(u.amount)} ${esc(u.unit)}</span></div>`).join('')}</div>`:''}
   ${isAdmin()&&r.low&&r.low.length?`<div class="alert err" style="width:100%;max-width:460px"><div class="grow"><b>تنبيه مخزون</b><br><small>${r.low.map(p=>esc(p.name)).join('، ')} وصل للحد الأدنى</small></div></div>`:''}
   <div class="acts"><button class="btn big" data-a="startForm" data-id="${esc(w.formId)}">استبيان جديد</button><button class="btn ghost" data-a="goHome">الرئيسية</button></div></div>`;
   if(isAdmin())call('listProducts').then(d=>{S.products=d.products}).catch(()=>{});
@@ -932,12 +1086,13 @@ A.openRecord=el=>act(null,async()=>{
 /* =================== المخزون =================== */
 function tabStock(v){
   S.sf=S.sf||{q:'',filter:'all',cat:''};
-  v.innerHTML=`<div class="pg-head"><h1 class="pg-h">المخزون</h1><div class="pg-act"><button class="btn sm ghost" data-a="bulkAdd">إضافة عدة</button><button class="btn sm" data-a="newProduct">+ منتج</button></div></div>
-  <button class="btn ghost wide" data-a="orderList" style="margin-bottom:10px">قائمة الطلب (المنتجات المنخفضة)</button>
-  <input class="inp" id="sq" placeholder="ابحثي عن منتج" value="${esc(S.sf.q)}" autocomplete="off">
-  <div class="chips scroll" id="sFilt"></div><div class="chips sm scroll" id="sCats"></div><div id="sList"><div class="skeleton"></div></div>`;
+  v.innerHTML=`<div class="pg-head"><h1 class="pg-h">المخزون ${tip('كل منتج له كمية موجودة. لما الموظفة تسجّل استبيان وتضغط "تم"، تنخصم الكمية المستخدمة تلقائيًا. وأنتِ تسجلين بس 3 أشياء: البضاعة اللي تستلمينها، والعدّ اليدوي إذا تبين تصححين الرقم، والتالف.','كيف يشتغل المخزون؟')}</h1><button class="btn sm gold" data-a="addMenu">+ إضافة</button></div>
+  <div class="stock-sum" id="sFilt"></div>
+  <div id="sOrder"></div>
+  <input class="inp" id="sq" placeholder="🔍 ابحثي عن منتج" value="${esc(S.sf.q)}" autocomplete="off">
+  <div class="chips sm scroll" id="sCats"></div><div id="sList"><div class="skeleton"></div></div>`;
   $('#sq').oninput=e=>{S.sf.q=e.target.value;drawStock()};
-  $('#sFilt').onclick=e=>{const b=e.target.closest('[data-v]');if(b){S.sf.filter=b.dataset.v;drawStock()}};
+  $('#sFilt').onclick=e=>{const b=e.target.closest('[data-v]');if(b){S.sf.filter=S.sf.filter===b.dataset.v?'all':b.dataset.v;drawStock()}};
   $('#sCats').onclick=e=>{const b=e.target.closest('[data-c]');if(b){S.sf.cat=b.dataset.c;drawStock()}};
   if(S.products.length&&S.products[0].qty!==undefined)drawStock();
   refreshProducts();
@@ -946,24 +1101,35 @@ async function refreshProducts(){
   try{const d=await call('listProducts');S.products=d.products;S.cats=d.cats;if(S.tab==='stock'&&$('#sList'))drawStock()}
   catch(e){const el=$('#sList');if(el)el.innerHTML=`<p class="empty">${esc(e.message)}</p>`}
 }
+A.addMenu=()=>{
+  const s=openSheet(`${sheetHead('إضافة للمخزون')}
+  <div class="act-list"><button class="act-item main" id="amOne"><span class="ai-ic">➕</span><span><b>منتج واحد</b><small>اسمه، وحجم العبوة، ومتى ينبهك إذا قرب يخلص</small></span></button>
+  <button class="act-item" id="amBulk"><span class="ai-ic">📋</span><span><b>عدة منتجات دفعة وحدة</b><small>مثل كل درجات الصبغة: كل منتج في سطر</small></span></button></div>`);
+  s.querySelector('#amOne').onclick=()=>{closeSheet();productEditSheet(null)};
+  s.querySelector('#amBulk').onclick=()=>{closeSheet();A.bulkAdd()};
+};
 function qtyHtml(p){
-  if(p.qty===null)return'<span class="tag mute">لم تُجرد</span>';
+  if(p.qty===null)return'<span class="tag mute">الكمية غير مسجلة</span>';
   return `<b style="${p.low?'color:var(--red)':''}">${fmtN(p.qty)}</b> <span class="muted xs">${esc(p.unit)}</span>${p.pack?`<small>≈ ${fmtN(p.qty/p.pack)} عبوة</small>`:''}${p.low?'<span class="tag err">منخفض</span>':''}`;
 }
 function drawStock(){
   const ps=S.products,f=S.sf;
   const cnt={all:ps.filter(p=>p.active).length,low:ps.filter(p=>p.low).length,untracked:ps.filter(p=>p.active&&p.qty===null).length,off:ps.filter(p=>!p.active).length};
-  $('#sFilt').innerHTML=[['all','الكل'],['low','منخفض'],['untracked','بدون كمية'],['off','موقوف']].filter(([k])=>k==='all'||cnt[k]).map(([k,t])=>`<button class="chip ${f.filter===k?'on':''}" data-v="${k}">${t}<span class="n">${cnt[k]}</span></button>`).join('');
+  $('#sFilt').innerHTML=[['all','كل المنتجات',''],['low','قربت تخلص','err'],['untracked','كميتها غير مسجلة','warn']].map(([k,t,c])=>`<button class="${f.filter===k?'on':''} ${cnt[k]&&k!=='all'?c:''}" data-v="${k}"><b>${cnt[k]}</b><small>${t}</small></button>`).join('');
+  $('#sOrder').innerHTML=cnt.low?`<button class="order-bar" data-a="orderList"><span style="font-size:1.4rem">🛒</span><span><b>قائمة الطلب</b><small>المنتجات اللي قربت تخلص والكمية المقترح طلبها</small></span><span class="n">${cnt.low}</span></button>`:'';
+  if(cnt.off&&f.filter!=='off')$('#sOrder').innerHTML+=`<button class="link" data-a="showOff" style="font-size:.85rem">عرض المنتجات المخفية عن الموظفات (${cnt.off})</button>`;
+  if(f.filter==='off')$('#sOrder').innerHTML+=`<button class="link" data-a="showOff" style="font-size:.85rem">‹ رجوع لكل المنتجات</button>`;
   const cats=[...new Set(ps.map(p=>p.cat))];
   $('#sCats').innerHTML=cats.length>1?['',...cats].map(c=>`<button class="chip ${f.cat===c?'on':''}" data-c="${esc(c)}">${c?esc(c):'كل الفئات'}</button>`).join(''):'';
   const nq=norm(f.q);
   const list=ps.filter(p=>(f.filter==='off'?!p.active:p.active)&&(f.filter!=='low'||p.low)&&(f.filter!=='untracked'||p.qty===null)&&(!f.cat||p.cat===f.cat)&&(!nq||norm(p.name).includes(nq)));
   const el=$('#sList');
-  if(!ps.length){el.innerHTML=`<div class="card center" style="padding:26px 16px"><b>المخزون فاضي</b><p class="muted">أضيفي المنتجات واحد واحد، أو مجموعة دفعة وحدة (مثل كل درجات الصبغة). الكميات تعبينها بعدها من زر "جرد".</p><div class="row2" style="margin-top:12px"><button class="btn ghost" data-a="bulkAdd">إضافة عدة</button><button class="btn" data-a="newProduct">+ منتج</button></div></div>`;return}
+  if(!ps.length){el.innerHTML=`<div class="card center" style="padding:26px 16px"><div style="font-size:2rem">📦</div><b>المخزون فاضي</b><p class="muted">ابدئي بإضافة المنتجات: واحد واحد، أو مجموعة دفعة وحدة (مثل كل درجات الصبغة). وبعدها اكتبي الكمية الموجودة من "عدّيت الموجود".</p><button class="btn gold" data-a="addMenu" style="margin-top:12px">+ إضافة منتجات</button></div>`;return}
   const groups={};list.forEach(p=>{(groups[p.cat]=groups[p.cat]||[]).push(p)});
-  el.innerHTML=(cnt.untracked&&f.filter==='all'?`<div class="note-box warn">${cnt.untracked} منتج بدون كمية. اضغطي على المنتج ثم "جرد" وسجّلي الموجود فعليًا، وبعدها يبدأ الخصم التلقائي.</div>`:'')+
-    (Object.keys(groups).map(c=>`<h3 class="sec">${esc(c)} (${groups[c].length})</h3><div class="list">${groups[c].map(p=>`<button class="li ${p.low?'low':''} ${p.active?'':'off'}" data-a="openProduct" data-id="${esc(p.id)}"><div class="grow"><b>${esc(p.name)}</b><small>${p.pack?'العبوة '+fmtN(p.pack)+' '+esc(p.unit):''}${p.min!==null?(p.pack?' · ':'')+'التنبيه عند '+fmtN(p.min):''}</small></div><div class="p-qty">${qtyHtml(p)}</div></button>`).join('')}</div>`).join('')||'<p class="empty">لا توجد نتائج.</p>');
+  el.innerHTML=(cnt.untracked&&f.filter==='all'?`<div class="note-box warn">فيه ${cnt.untracked} منتج كميته غير مسجلة، فما ينخصم منه شيء. اضغطي على المنتج ثم <b>"عدّيت الموجود"</b> واكتبي الكمية اللي عندك.</div>`:'')+
+    (Object.keys(groups).map(c=>`<h3 class="sec">${esc(c)} (${groups[c].length})</h3><div class="list">${groups[c].map(p=>`<button class="li ${p.low?'low':''} ${p.active?'':'off'}" data-a="openProduct" data-id="${esc(p.id)}"><div class="grow"><b>${esc(p.name)}</b><small>${p.pack?'العبوة '+fmtN(p.pack)+' '+esc(p.unit):''}${p.min!==null?(p.pack?' · ':'')+'ينبهك عند '+fmtN(p.min):''}</small></div><div class="p-qty">${qtyHtml(p)}</div></button>`).join('')}</div>`).join('')||'<p class="empty">لا توجد نتائج.</p>');
 }
+A.showOff=()=>{S.sf.filter=S.sf.filter==='off'?'all':'off';drawStock()};
 A.openProduct=el=>productSheet(el.dataset.id);
 function copyText(t){
   const fb=()=>{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('تم النسخ ✓','ok')}catch(e){toast('ما قدرت أنسخ','err')}ta.remove()};
@@ -983,26 +1149,40 @@ A.orderList=el=>act(el,async()=>{
 function productSheet(id){
   const p=S.products.find(x=>x.id===id);if(!p||p.qty===undefined){goTab('stock');return}
   const s=openSheet(`${sheetHead(p.name)}
-  <div class="card"><small>${esc(p.cat)}${p.active?'':' · <span class="tag mute">موقوف</span>'}</small>
+  <div class="p-head"><small>${esc(p.cat)}${p.active?'':' · مخفي عن الموظفات'}</small>
    <div class="big-qty">${p.qty===null?'—':fmtN(p.qty)} <span style="font-size:1rem" class="muted">${esc(p.unit)}</span></div>
-   <small>${p.qty===null?'لم تُسجَّل كمية بعد':''}${p.pack&&p.qty!==null?'≈ '+fmtN(p.qty/p.pack)+' عبوة · ':''}${p.min!==null?'التنبيه عند '+fmtN(p.min)+' '+esc(p.unit):'بدون حد تنبيه'}${p.updated?' · آخر تحديث '+esc(p.updated):''}</small>
-   ${isOwner()?(p.unitCost!=null?`<small>سعر العبوة ${fmtN(p.price)} ر.س · تكلفة ${esc(p.unit)} الواحد ${fmtN(Math.round(p.unitCost*1000)/1000)} ر.س${p.qty?` · قيمة الموجود ${fmtN(p.qty*p.unitCost)} ر.س`:''}</small>`:'<small>ما فيه سعر. أضيفيه من "تعديل البيانات" عشان تنحسب تكلفة الخدمات.</small>'):''}</div>
-  <div class="act-grid"><button class="btn" data-k="receive">+ توريد</button><button class="btn ghost" data-k="count">جرد</button><button class="btn ghost" data-k="adjust" ${p.qty===null?'disabled':''}>هدر / تعديل</button><button class="btn ghost" data-k="edit">تعديل البيانات</button></div>
-  <h3 class="sec">آخر الحركات</h3><div id="mvList" class="mv-list"><div class="skeleton"></div></div>`,'tall');
-  s.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(k==='edit')productEditSheet(p);else moveSheet(p,k)});
+   <small>${p.qty===null?'الكمية غير مسجلة بعد، فما ينخصم منه شيء':''}${p.pack&&p.qty!==null?'≈ '+fmtN(p.qty/p.pack)+' عبوة · ':''}${p.qty!==null?(p.min!==null?'ينبهك عند '+fmtN(p.min)+' '+esc(p.unit):'بدون تنبيه'):''}${p.updated?' · آخر تحديث '+esc(p.updated):''}</small>
+   ${isOwner()?(p.unitCost!=null?`<small style="display:block;margin-top:4px">سعر العبوة ${fmtN(p.price)} ر.س · تكلفة ${esc(p.unit)} الواحد ${fmtN(Math.round(p.unitCost*1000)/1000)} ر.س${p.qty?` · قيمة الموجود ${fmtN(p.qty*p.unitCost)} ر.س`:''}</small>`:'<small style="display:block;margin-top:4px">ما فيه سعر. أضيفيه من "تعديل بيانات المنتج" عشان تنحسب تكلفة الخدمات.</small>'):''}</div>
+  <div class="act-list">
+   <button class="act-item ${p.qty===null?'':'main'}" data-k="receive"><span class="ai-ic">📦</span><span><b>استلمت بضاعة</b><small>وصلتك كمية جديدة؟ تنضاف على الموجود</small></span></button>
+   <button class="act-item ${p.qty===null?'main':''}" data-k="count"><span class="ai-ic">🔢</span><span><b>عدّيت الموجود</b><small>اكتبي الكمية الموجودة فعليًا، وتصير هي الرصيد</small></span></button>
+   <button class="act-item" data-k="adjust" ${p.qty===null?'disabled':''}><span class="ai-ic">🗑</span><span><b>تالف أو هدر</b><small>انسكب، انتهت صلاحيته، أو انرمى. ينخصم من الموجود</small></span></button>
+  </div>
+  <div class="row2"><button class="btn ghost" data-k="edit">تعديل بيانات المنتج</button><button class="btn ghost danger-t" data-k="del">حذف المنتج</button></div>
+  <h3 class="sec">آخر الحركات ${tip('كل تغيير على الكمية يُسجَّل هنا: مين سواه ومتى. "استُخدم في خدمة" يعني انخصم تلقائيًا من استبيان، ورقم السجل جنبه.','سجل الحركات')}</h3><div id="mvList" class="mv-list"><div class="skeleton"></div></div>`,'tall');
+  s.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(k==='edit')productEditSheet(p);else if(k==='del')deleteProduct(p);else moveSheet(p,k)});
   call('listMoves',{pid:id}).then(ms=>{const el=s.querySelector('#mvList');if(!el)return;
-    el.innerHTML=ms.length?`<div class="list">${ms.slice(0,60).map(m=>`<div class="li"><div class="grow"><b>${esc(m.type)}${m.ref?' · '+esc(m.ref):''}</b><small>${esc(m.at)} · ${esc(m.by)}${m.note?' · '+esc(m.note):''}</small></div><div class="end"><span class="${m.qty<0?'qty-neg':'qty-pos'}">${m.qty>0?'+':''}${fmtN(m.qty)}</span><small>${m.after===null?'':'الرصيد '+fmtN(m.after)}</small></div></div>`).join('')}</div>`:'<p class="empty">لا توجد حركات بعد.</p>'}).catch(e=>{const el=s.querySelector('#mvList');if(el)el.innerHTML=`<p class="empty">${esc(e.message)}</p>`});
+    el.innerHTML=ms.length?`<div class="list">${ms.slice(0,60).map(m=>`<div class="li"><div class="grow"><b>${esc(moveLabel(m.type))}${m.ref?' · '+esc(m.ref):''}</b><small>${esc(m.at)} · ${esc(m.by)}${m.note?' · '+esc(m.note):''}</small></div><div class="end"><span class="${m.qty<0?'qty-neg':'qty-pos'}">${m.qty>0?'+':''}${fmtN(m.qty)}</span><small>${m.after===null?'':'الرصيد '+fmtN(m.after)}</small></div></div>`).join('')}</div>`:'<p class="empty">لا توجد حركات بعد.</p>'}).catch(e=>{const el=s.querySelector('#mvList');if(el)el.innerHTML=`<p class="empty">${esc(e.message)}</p>`});
+}
+async function deleteProduct(p){
+  const hasQty=p.qty!==null&&p.qty!==0;
+  if(!await ask('حذف '+p.name+'؟',`بيختفي من المخزون ومن قائمة الموظفات.${hasQty?` الكمية المسجلة (${fmtN(p.qty)} ${p.unit}) بتنشال من الرصيد.`:''} والسجلات القديمة اللي استُخدم فيها تبقى زي ما هي.`,'حذف',{danger:true}))return;
+  try{
+    await call('deleteProduct',{id:p.id});
+    S.products=S.products.filter(x=>x.id!==p.id);
+    closeAllSheets();toast('تم حذف المنتج ✓','ok');
+    if(S.tab==='stock'&&$('#sList'))drawStock();else if(S.tab==='home'&&isAdmin())loadDash();
+  }catch(e){toast(e.message,'err')}
 }
 function moveSheet(p,kind){
-  const T={receive:['توريد','كم الكمية اللي وصلت؟'],count:['جرد','كم الموجود فعليًا الآن؟ الرقم يستبدل الرصيد المسجل.'],adjust:['هدر / تعديل','سجّلي النقص (هدر، تالف، انسكب) أو الزيادة، مع السبب.']}[kind];
+  const T={receive:['استلمت بضاعة','كم الكمية اللي وصلت؟ تنضاف على الموجود.'],count:['عدّيت الموجود','كم الموجود عندك فعليًا الحين؟ الرقم اللي تكتبينه يصير هو الرصيد.'],adjust:['تالف أو هدر','كم الكمية اللي راحت؟ تنخصم من الموجود.']}[kind];
   let unit='base',sign=-1;
   const s=openSheet(`${sheetHead(T[0]+' — '+p.name)}<p class="muted">${T[1]}</p>
-  ${kind==='receive'&&p.qty===null?'<div class="note-box warn">المنتج ما له كمية مسجلة. إذا عندك كمية قديمة منه، سجّلي "جرد" أولًا. وإلا بيُعتبر الرصيد السابق صفرًا.</div>':''}
-  ${kind==='count'&&p.qty!==null?`<div class="note-box">الرصيد المسجل الآن: <b>${fmtN(p.qty)} ${esc(p.unit)}</b></div>`:''}
-  ${kind==='adjust'?'<div class="chips" id="sgn"><button class="chip on" data-s="-1">نقص</button><button class="chip" data-s="1">زيادة</button></div>':''}
+  ${kind==='receive'&&p.qty===null?'<div class="note-box warn">هذا المنتج كميته غير مسجلة. إذا عندك منه كمية قديمة، سجّليها أول من "عدّيت الموجود". وإلا بيُعتبر الموجود السابق صفرًا.</div>':''}
+  ${kind==='count'&&p.qty!==null?`<div class="note-box">المسجل في التطبيق الحين: <b>${fmtN(p.qty)} ${esc(p.unit)}</b></div>`:''}
   ${p.pack?`<div class="chips" id="unt"><button class="chip on" data-u="base">${esc(p.unit)}</button><button class="chip" data-u="pack">عبوة (${fmtN(p.pack)} ${esc(p.unit)})</button></div>`:''}
   <div class="field"><input class="inp" id="mvQty" inputmode="decimal" placeholder="الكمية" style="font-size:1.3rem;text-align:center;font-weight:700" autocomplete="off"><small id="mvHint" class="center"></small></div>
-  <div class="field"><input class="inp" id="mvNote" placeholder="${kind==='adjust'?'السبب (مطلوب)':'ملاحظة (اختياري): المورد، رقم الفاتورة…'}"></div>
+  <div class="field"><input class="inp" id="mvNote" placeholder="${kind==='adjust'?'السبب (مطلوب): انسكب، تالف، انتهت صلاحيته…':kind==='receive'?'ملاحظة (اختياري): المورد، رقم الفاتورة…':'ملاحظة (اختياري)'}"></div>
   <button class="btn wide" id="mvSave">حفظ</button>`);
   const qI=s.querySelector('#mvQty'),hint=s.querySelector('#mvHint');
   const val=()=>{const q=Number(toEn(qI.value));return isNaN(q)?NaN:q*(unit==='pack'?p.pack:1)};
@@ -1033,11 +1213,11 @@ function productEditSheet(p,prefill){
   const s=openSheet(`${sheetHead(isNew?'منتج جديد':'تعديل '+p.name)}
   <div class="field"><label class="f-lab">اسم المنتج <em>*</em></label><input class="inp" id="pName" value="${esc(p.name)}" placeholder="مثال: صبغة 7.1 ماركة …"></div>
   <div class="field"><label class="f-lab">الفئة</label><select class="inp" id="pCat">${catOptions(p.cat||'صبغة')}</select><input class="inp" id="pCatNew" placeholder="اسم الفئة الجديدة" style="margin-top:8px" hidden></div>
-  <div class="row2"><div class="field"><label class="f-lab">الوحدة</label><select class="inp" id="pUnit">${['غ','مل','قطعة'].map(u=>`<option ${p.unit===u?'selected':''}>${u}</option>`).join('')}</select></div>
-  <div class="field"><label class="f-lab">حجم العبوة</label><input class="inp" id="pPack" inputmode="decimal" value="${p.pack==null?'':p.pack}" placeholder="مثل 60"></div></div>
-  <div class="field"><label class="f-lab">نبّهيني إذا نزلت الكمية عن</label><input class="inp" id="pMin" inputmode="decimal" value="${p.min==null?'':p.min}" placeholder="مثل 120"></div>
-  ${isOwner()?`<div class="field"><label class="f-lab">سعر شراء العبوة (ر.س) <small style="display:inline">يظهر لك فقط</small></label><input class="inp" id="pPrice" inputmode="decimal" value="${p.price==null?'':p.price}" placeholder="مثل 45"></div>`:''}
-  ${isNew?'<div class="field"><label class="f-lab">الكمية الموجودة الآن (اختياري)</label><input class="inp" id="pInit" inputmode="decimal" placeholder="اتركيها فاضية وعبّيها لاحقًا من الجرد"></div>':`<label class="switch-row"><input type="checkbox" id="pAct" ${p.active?'checked':''}><span>المنتج مستخدم (يظهر للموظفات)</span></label>`}
+  <div class="row2"><div class="field"><label class="f-lab">الوحدة ${tip('الوحدة اللي تقيسين فيها المنتج: غرام للبودرة والصبغة، مل للأوكسجين، قطعة للأشياء اللي تنعد.','الوحدة')}</label><select class="inp" id="pUnit">${['غ','مل','قطعة'].map(u=>`<option ${p.unit===u?'selected':''}>${u}</option>`).join('')}</select></div>
+  <div class="field"><label class="f-lab">حجم العبوة ${tip('كم غرام أو مل في العلبة الوحدة. مثلًا أنبوب الصبغة 60 غ. يفيد عشان تسجلين الاستلام بالعلب بدل الغرامات، وتطلع لك قائمة الطلب بعدد العلب.','حجم العبوة')}</label><input class="inp" id="pPack" inputmode="decimal" value="${p.pack==null?'':p.pack}" placeholder="مثل 60"></div></div>
+  <div class="field"><label class="f-lab">نبّهيني إذا نزلت الكمية عن ${tip('لما توصل الكمية لهذا الرقم، يصير المنتج أحمر ويطلع في قائمة الطلب. اختاري رقم يكفيك لين توصل الطلبية الجديدة.','حد التنبيه')}</label><input class="inp" id="pMin" inputmode="decimal" value="${p.min==null?'':p.min}" placeholder="مثل 120"></div>
+  ${isOwner()?`<div class="field"><label class="f-lab">سعر شراء العبوة (ر.س) ${tip('سعر العلبة الوحدة اللي تشترينها. منه يحسب التطبيق تكلفة كل خدمة. يظهر لك أنتِ فقط، وما تشوفه الموظفات ولا الاستقبال.','السعر')}</label><input class="inp" id="pPrice" inputmode="decimal" value="${p.price==null?'':p.price}" placeholder="مثل 45"></div>`:''}
+  ${isNew?'<div class="field"><label class="f-lab">الكمية الموجودة الآن (اختياري)</label><input class="inp" id="pInit" inputmode="decimal" placeholder="تقدرين تعبّينها بعدين من «عدّيت الموجود»"></div>':`<label class="switch-row"><input type="checkbox" id="pAct" ${p.active?'checked':''}><span>يظهر للموظفات في الاستبيان (إذا وقفتي استخدامه شيلي العلامة)</span></label>`}
   <button class="btn wide" id="pSave" style="margin-top:8px">${isNew?'إضافة المنتج':'حفظ التعديل'}</button>`);
   const cs=s.querySelector('#pCat'),cn=s.querySelector('#pCatNew');
   cs.onchange=()=>{cn.hidden=cs.value!=='__new';if(!cn.hidden)cn.focus()};
@@ -1055,7 +1235,7 @@ function productEditSheet(p,prefill){
   };
 }
 A.bulkAdd=()=>{
-  const s=openSheet(`${sheetHead('إضافة عدة منتجات')}<p class="muted">اكتبي كل منتج في سطر. كلها بتنضاف لنفس الفئة، والكميات تعبينها بعدين من "جرد".</p>
+  const s=openSheet(`${sheetHead('إضافة عدة منتجات')}<p class="muted">اكتبي كل منتج في سطر. كلها بتنضاف لنفس الفئة، والكميات تعبينها بعدين من «عدّيت الموجود».</p>
   <div class="field"><label class="f-lab">الفئة</label><select class="inp" id="bCat">${catOptions('صبغة')}</select><input class="inp" id="bCatNew" placeholder="اسم الفئة الجديدة" style="margin-top:8px" hidden></div>
   <div class="row2"><div class="field"><label class="f-lab">الوحدة</label><select class="inp" id="bUnit"><option>غ</option><option>مل</option><option>قطعة</option></select></div><div class="field"><label class="f-lab">حجم العبوة</label><input class="inp" id="bPack" inputmode="decimal" placeholder="مثل 60"></div></div>
   <div class="field"><label class="f-lab">المنتجات</label><textarea class="inp" id="bLines" rows="8" placeholder="صبغة 6.0&#10;صبغة 7.1&#10;صبغة 8.3"></textarea></div>
@@ -1141,9 +1321,9 @@ function tabMore(v){
   const t=new Date();const pm=new Date(t.getFullYear(),t.getMonth()-1,1);
   const def=t.getDate()<=5?pm.getFullYear()+'-'+pad(pm.getMonth()+1):todayStr().slice(0,7);
   v.innerHTML=`<h1 class="pg-h">${isAdmin()?'المزيد':'حسابي'}</h1>
-  ${isAdmin()?`<section class="card"><h3>التقارير</h3><p class="muted xs">لكل موظفة: عدد الخدمات، ومتوسط الكمية لكل خدمة مقارنة بالفريق (الأحمر = أعلى من متوسط الفريق بـ20% أو أكثر)، ومتوسط مدة الخدمة والانتظار${isOwner()?'، ومتوسط تكلفة المواد':''}.</p>
+  ${isAdmin()?`<section class="card"><h3>التقارير ${tip('اختاري الشهر واضغطي عرض. يطلع لكل موظفة كم خدمة سوت، وكم تستخدم من المواد مقارنة بباقي الفريق. إذا الرقم أحمر يعني إنها تستخدم أكثر من المعتاد بشكل واضح، وتستاهل مراجعة أو تدريب.','التقارير')}</h3><p class="muted xs">لكل موظفة: عدد الخدمات، ومتوسط الكمية لكل خدمة مقارنة بالفريق (الأحمر = أعلى من متوسط الفريق بـ20% أو أكثر)، ومتوسط مدة الخدمة والانتظار${isOwner()?'، ومتوسط تكلفة المواد':''}.</p>
    <div class="row-inp" style="margin-top:10px"><input type="month" class="inp" id="repM" value="${todayStr().slice(0,7)}" max="${todayStr().slice(0,7)}"><button class="btn" data-a="runReport">عرض</button></div><div id="repRes"></div></section>`:''}
-  ${isAdmin()?`<section class="card"><h3>الجرد الشهري</h3><p class="muted xs">يُنشئ ملف Google Sheets ونسخة Excel في Google Drive، وفيها: رصيد أول الشهر، والوارد، والمستهلك، والرصيد المحسوب، وعمود للجرد الفعلي يحسب الفرق تلقائيًا. ويُنشأ تلقائيًا أول كل شهر للشهر اللي قبله.</p>
+  ${isAdmin()?`<section class="card"><h3>ملف المخزون الشهري ${tip('ملف واحد للشهر فيه لكل منتج: كم كان أول الشهر، وكم استلمتي، وكم استُخدم، وكم المفروض يكون باقي. وفيه عمود فاضي تكتبين فيه العدّ الفعلي آخر الشهر، والملف يحسب لك الفرق (يعني الهدر أو الضايع) تلقائيًا.','ملف المخزون الشهري')}</h3><p class="muted xs">ينحفظ في Google Drive (نسخة Sheets ونسخة Excel). ويتسوى تلقائيًا أول كل شهر للشهر اللي قبله.</p>
    <div class="row-inp" style="margin-top:10px"><input type="month" class="inp" id="expM" value="${def}" max="${todayStr().slice(0,7)}"><button class="btn" data-a="exportMonth">إنشاء</button></div><div id="expRes"></div></section>`:''}
   ${isOwner()?`<section class="card"><div class="card-h"><h3>الاستبيانات</h3><button class="btn sm" data-a="newForm">+ استبيان</button></div>
    <div class="list" style="box-shadow:none;border:1px solid var(--line)">${S.forms.map(f=>`<button class="li" data-a="editForm" data-id="${esc(f.id)}"><span class="fc-ic" style="font-size:1.2rem">${esc(f.icon||'✦')}</span><div class="grow"><b>${esc(f.name)}</b><small>${f.steps.length} صفحات · ${allFields(f).length} حقل</small></div>${f.active?'<span class="tag ok">مفعّل</span>':'<span class="tag mute">موقوف</span>'}</button>`).join('')}</div></section>
@@ -1153,7 +1333,7 @@ function tabMore(v){
    <hr><p class="muted xs">نسخة احتياطية كاملة بصيغة Excel تُحفظ تلقائيًا كل يوم في Google Drive، ويُحتفظ بآخر 30 نسخة.</p><button class="btn ghost sm" data-a="backupNow">نسخة احتياطية الآن</button><div id="bkRes"></div></section>`:''}
   <section class="card"><h3>حسابي</h3><div class="row2" style="margin-bottom:12px">${avatar(S.me.name,'sm')}<div style="flex:5"><b>${esc(S.me.name)}</b><small>${esc(S.me.roleName||ROLE_NAMES[S.me.role])}</small></div></div>
    <div class="row2"><button class="btn ghost" data-a="changePin">تغيير رمزي</button><button class="btn ghost danger-t" data-a="logout">تسجيل الخروج</button></div></section>
-  <p class="muted xs center">الإصدار 4</p>`;
+  <p class="muted xs center">الإصدار 5</p>`;
 }
 A.exportMonth=el=>act(el,async()=>{
   const m=$('#expM').value;if(!m){toast('اختاري الشهر','err');return}
@@ -1211,17 +1391,19 @@ function stepCardHtml(s,si){
   <button class="link" data-a="fbAddField" data-i="${si}">+ إضافة حقل</button></div>`;
 }
 function fieldEditHtml(x,si,fi){
-  if(S.fbOpen!==x.id)return `<button class="fb-field" data-a="fbOpen" data-id="${esc(x.id)}"><span><b>${esc(x.label||'(بدون اسم)')}</b><small>${TYPE_LABEL[x.type]}${x.category?' · '+esc(x.category):''}${x.required?' · مطلوب':''}${x.role==='clientName'?' · اسم العميلة':''}</small></span>${ic.edit}</button>`;
+  if(S.fbOpen!==x.id)return `<button class="fb-field" data-a="fbOpen" data-id="${esc(x.id)}"><span><b>${esc(x.label||'(بدون اسم)')}</b><small>${TYPE_LABEL[x.type]}${x.category?' · '+esc(x.category):''}${x.required?' · مطلوب':''}${x.extra?' · إضافي':''}${x.help?' · فيه شرح':''}${x.role==='clientName'?' · اسم العميلة':''}</small></span>${ic.edit}</button>`;
   const n=S.fb.steps[si].fields.length;
   return `<div class="fb-field open" data-si="${si}" data-fi="${fi}">
   <div class="field"><label class="f-lab">اسم الحقل</label><input class="inp" data-fx="label" value="${esc(x.label)}"></div>
   <div class="field"><label class="f-lab">النوع</label><select class="inp" data-fx="type">${Object.entries(TYPE_LABEL).map(([k,t])=>`<option value="${k}" ${x.type===k?'selected':''}>${t}</option>`).join('')}</select></div>
   ${x.type==='product'?`<div class="field"><label class="f-lab">فئة المنتجات</label><input class="inp" list="catList" data-fx="category" value="${esc(x.category||'')}" placeholder="مثل: صبغة"></div>`:''}
   ${x.type==='choice'||x.type==='text'?`<div class="field"><label class="f-lab">${x.type==='choice'?'الخيارات: كل خيار في سطر':'اقتراحات سريعة (اختياري): كل اقتراح في سطر'}</label><textarea class="inp" rows="3" data-fx="options">${esc((x.options||[]).join('\n'))}</textarea></div>`:''}
-  ${x.type==='time'?`<div class="field"><label class="f-lab">تعبئة تلقائية</label><select class="inp" data-fx="autoNow"><option value="">بدون</option><option value="open" ${x.autoNow==='open'?'selected':''}>وقت فتح الاستبيان</option><option value="submit" ${x.autoNow==='submit'?'selected':''}>وقت الضغط على "تم"</option></select></div>
+  ${x.type==='time'?`<div class="field"><label class="f-lab">تعبئة تلقائية</label><select class="inp" data-fx="autoNow"><option value="">بدون</option><option value="open" ${x.autoNow==='open'?'selected':''}>وقت فتح الاستبيان</option><option value="page" ${x.autoNow==='page'?'selected':''}>وقت فتح هذه الصفحة</option><option value="submit" ${x.autoNow==='submit'?'selected':''}>وقت الضغط على "تم"</option></select></div>
   <div class="field"><label class="f-lab">يُستخدم لحساب المدة</label><select class="inp" data-fx="timeRole"><option value="">لا</option><option value="arrive" ${x.timeRole==='arrive'?'selected':''}>وقت دخول العميلة</option><option value="start" ${x.timeRole==='start'?'selected':''}>وقت بدء الخدمة</option><option value="end" ${x.timeRole==='end'?'selected':''}>وقت انتهاء الخدمة</option></select></div>`:''}
   ${x.type==='text'||x.type==='phone'?`<label class="switch-row"><input type="checkbox" data-fx="role" ${x.role?'checked':''}><span>${x.type==='text'?'هذا اسم العميلة (يظهر في السجلات)':'هذا رقم جوال العميلة'}</span></label>`:''}
   <label class="switch-row"><input type="checkbox" data-fx="required" ${x.required?'checked':''}><span>حقل مطلوب</span></label>
+  ${x.required?'':`<label class="switch-row"><input type="checkbox" data-fx="extra" ${x.extra?'checked':''}><span>حقل إضافي ${tip('الحقل الإضافي ما يطلع للموظفة مباشرة، يطلع مكانه زر "+ إضافة". مفيد للأشياء اللي تنستخدم أحيانًا بس (مثل لون ثاني أو مصحح ثاني)، عشان تقصر الصفحة.','حقل إضافي')}</span></label>`}
+  <div class="field"><label class="f-lab">شرح للموظفة (اختياري) ${tip('إذا كتبتي شرح، تطلع علامة ؟ جنب اسم الحقل، والموظفة تضغطها وتقرأ الشرح.','الشرح')}</label><textarea class="inp" rows="2" maxlength="300" data-fx="help" placeholder="مثال: الدرجة اللي وصل لها الشعر بعد التفتيح">${esc(x.help||'')}</textarea></div>
   <div class="fb-tools"><div class="fb-tools"><button class="icon-btn sm" data-a="fbFieldMove" data-d="-1" ${fi===0?'disabled':''} aria-label="أعلى">↑</button><button class="icon-btn sm" data-a="fbFieldMove" data-d="1" ${fi===n-1?'disabled':''} aria-label="أسفل">↓</button><button class="icon-btn sm danger" data-a="fbFieldDel" aria-label="حذف">${ic.trash}</button></div><button class="btn sm" data-a="fbOpen" data-id="">تم</button></div></div>`;
 }
 function fbFieldOf(el){const b=el.closest('.fb-field.open');return b?{si:+b.dataset.si,fi:+b.dataset.fi,x:S.fb.steps[+b.dataset.si].fields[+b.dataset.fi]}:null}
@@ -1231,7 +1413,9 @@ function fbInput(e){
   if(el.dataset.fbs!==undefined){S.fb.steps[+el.dataset.fbs].title=el.value;return}
   const k=el.dataset.fx;if(!k)return;const o=fbFieldOf(el);if(!o)return;const x=o.x;
   if(k==='options')x.options=el.value.split('\n').map(s=>s.trim()).filter(Boolean);
-  else if(k==='required')x.required=el.checked;
+  else if(k==='required'){if(!!x.required!==el.checked){x.required=el.checked;if(el.checked)delete x.extra;renderBuilder()}}
+  else if(k==='extra'){if(el.checked)x.extra=true;else delete x.extra}
+  else if(k==='help'){if(el.value.trim())x.help=el.value;else delete x.help}
   else if(k==='role'){
     const r=x.type==='text'?'clientName':'clientPhone';
     if(el.checked){allFields(S.fb).forEach(y=>{if(y.role===r)delete y.role});x.role=r}else delete x.role;
