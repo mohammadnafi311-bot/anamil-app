@@ -9,10 +9,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="أنامل">
+<meta name="apple-mobile-web-app-title" content="أنامل مختصة">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -109,6 +111,14 @@ select.inp{background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%
 .logo:after{content:"";position:absolute;inset:auto 9px 8px auto;width:9px;height:9px;border-radius:50%;background:var(--gold)}
 .logo.sm{width:38px;height:38px;border-radius:12px;font-size:1.2rem}
 .logo.lg{width:76px;height:76px;border-radius:22px;font-size:2.4rem}
+.logo.img{font-size:0;background:#2E3B47}
+.logo.img:after{display:none}
+.logo img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
+.logo.lg.img{width:110px;height:110px;border-radius:28px}
+.code-inp{font-size:1.6rem;letter-spacing:10px;text-align:center;direction:ltr;font-weight:700}
+.lock-ic{width:84px;height:84px;border-radius:50%;background:var(--gold-l);color:var(--gold-d);display:flex;align-items:center;justify-content:center;font-size:2.2rem;margin:10px auto}
+.auth-box{width:100%;max-width:380px;text-align:center}
+.auth-box .field{text-align:start}
 .avatar{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.3rem;color:var(--teal-d);background:var(--teal-l);flex:none}
 .avatar.lg{width:84px;height:84px;font-size:2rem}
 .avatar.sm{width:40px;height:40px;font-size:1rem}
@@ -322,7 +332,9 @@ const ic={
   trash:IC('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'),
   chev:IC('<path d="m15 6-6 6 6 6"/>')
 };
-const logo=(c)=>`<div class="logo ${c||''}">أ</div>`;
+// شعار الصالون من ملفات الأيقونة (على GitHub Pages). وفي نسخة Google الاحتياطية يظهر حرف "أ"
+const HAS_IMG=!/google(usercontent)?\.com$/.test(location.hostname);
+const logo=(c)=>{c=c||'';return HAS_IMG?`<div class="logo img ${c}"><img src="${c==='lg'?'icon-512.png':'icon-192.png'}" alt="" onerror="this.parentNode.className='logo ${c}';this.remove()">أ</div>`:`<div class="logo ${c}">أ</div>`};
 const avatar=(n,c)=>`<div class="avatar ${c||''}">${esc(String(n||'؟').trim().charAt(0))}</div>`;
 const splash=(t)=>`<div class="center-msg">${logo('lg')}<span class="muted">${esc(t||'جاري التحميل…')}</span></div>`;
 
@@ -358,7 +370,7 @@ async function act(btn,fn){
   try{return await fn()}catch(e){if(e.code!=='AUTH')toast(e.message,'err')}
   finally{if(btn&&btn.isConnected){btn.disabled=false;btn.innerHTML=btn._h}}
 }
-function onAuthLost(msg){S.token='';LS.del('token');toast(msg,'err');showLogin()}
+function onAuthLost(msg){S.token='';LS.del('token');LS.del('init');toast(msg,'err');showLogin()}
 
 /* نوافذ سفلية */
 const sheets=[];
@@ -386,11 +398,19 @@ function ask(title,msg,ok,opt){
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.disabled)return;const f=A[el.dataset.a];if(f){e.preventDefault();f(el,e)}});
 
 /* =================== الدخول =================== */
+// السرعة: قائمة الأسماء محفوظة على الجوال وتظهر فورًا، وتتحدث من الخادم بالخلفية
 async function showLogin(){
   closeAllSheets();S.me=null;S.wiz=null;
-  app.innerHTML=splash();
-  try{const b=await call('bootstrap');S.salon=b.salon;S.users=b.users;renderLogin()}
-  catch(e){app.innerHTML=`<div class="center-msg">${logo('lg')}<p>${esc(e.message)}</p><button class="btn" data-a="reload">إعادة المحاولة</button></div>`}
+  const cached=LS.get('boot',null);
+  const shown=!!(cached&&cached.users&&cached.users.length);
+  if(shown){S.salon=cached.salon;S.users=cached.users;renderLogin()}
+  else app.innerHTML=splash();
+  try{
+    const b=await call('bootstrap');LS.set('boot',b);
+    const changed=JSON.stringify(b.users)!==JSON.stringify(S.users)||b.salon!==S.salon;
+    S.salon=b.salon;S.users=b.users;
+    if(!shown||(changed&&$('.login')))renderLogin();
+  }catch(e){if(!shown)app.innerHTML=`<div class="center-msg">${logo('lg')}<p>${esc(e.message)}</p><button class="btn" data-a="reload">إعادة المحاولة</button></div>`}
 }
 A.reload=()=>boot();
 function renderLogin(){
@@ -428,32 +448,97 @@ async function doLogin(){
   await act(btn,async()=>{
     try{
       const r=await call('login',{uid:S.loginUser.id,pin:pinBuf});
-      S.token=r.token;LS.set('token',r.token);LS.set('lastUser',r.user.id);
-      await loadApp('home');
+      afterLogin(r);
     }catch(e){
       pinBuf='';drawDots();
+      if(e.code==='LOCKED'){renderLocked(S.loginUser,e.message);return}
       const d=$('#dots');if(d){d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake')}
       const pe=$('#pinErr');if(pe)pe.textContent=e.message;
     }
   });
 }
-A.forgotPin=el=>act(el,async()=>{
+/** الدخول يرجّع بيانات البداية مع الجلسة: ما يحتاج طلب ثاني للخادم */
+function afterLogin(r){
+  S.token=r.token;LS.set('token',r.token);LS.set('lastUser',r.user.id);
+  if(r.init){applyInit(r.init,'home');LS.set('init',{uid:r.user.id,d:r.init})}
+  else loadApp('home');
+}
+
+/* ----- قفل الحساب ورمز التحقق على الإيميل ----- */
+function renderLocked(u,msg){
+  app.innerHTML=`<div class="pin-screen"><button class="icon-btn back" data-a="backToUsers">‹ رجوع</button>
+  <div class="auth-box"><div class="lock-ic">🔒</div><h2>${esc(u.name)}</h2><p class="muted" style="margin:10px 0 20px">${esc(msg)}</p>
+  <button class="btn wide" data-a="sendCode">إرسال رمز التحقق على إيميلي</button>
+  <p class="muted xs" style="margin-top:16px">أو اطلبي من المالكة أو الاستقبال فتح الحساب.</p>
+  <button class="link" data-a="askAdmin">إرسال طلب للإدارة</button></div></div>`;
+}
+A.forgotPin=()=>{
+  const s=openSheet(`${sheetHead('نسيت الرمز؟')}<p class="muted">اختاري طريقة:</p>
+  <button class="btn wide" id="fpMail" style="margin-top:12px">رمز تحقق على إيميلي</button>
+  <button class="btn ghost wide" id="fpAdmin" style="margin-top:10px">طلب رمز جديد من الإدارة</button>`);
+  s.querySelector('#fpMail').onclick=e=>{closeSheet();A.sendCode(e.currentTarget)};
+  s.querySelector('#fpAdmin').onclick=e=>{closeSheet();A.askAdmin(e.currentTarget)};
+};
+A.askAdmin=el=>act(el,async()=>{
   await call('forgotPin',{uid:S.loginUser.id});
-  toast('وصل طلبك للمالكة والاستقبال، وبيعطونك رمزًا جديدًا','ok');
+  toast('وصل طلبك للمالكة والاستقبال','ok');
 });
+A.sendCode=el=>act(el&&el.isConnected?el:null,async()=>{
+  const r=await call('sendCode',{uid:S.loginUser.id});
+  renderCode(S.loginUser,r.masked,r.minutes);
+});
+function renderCode(u,masked,minutes){
+  app.innerHTML=`<div class="pin-screen"><button class="icon-btn back" data-a="backToUsers">‹ رجوع</button>
+  <div class="auth-box"><div class="lock-ic">✉️</div><h2>رمز التحقق</h2>
+  <p class="muted" style="margin:8px 0 18px">أرسلنا رمزًا من 6 أرقام إلى <b dir="ltr">${esc(masked)}</b><br>صالح ${minutes||10} دقائق. إذا ما لقيتيه، شوفي الرسائل غير المرغوبة (Spam).</p>
+  <div class="field"><label class="f-lab">رمز التحقق</label><input class="inp code-inp" id="vCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>
+  <div class="row2"><div class="field"><label class="f-lab">رمزك السري الجديد</label><input class="inp" id="vPin" type="password" inputmode="numeric" maxlength="6" placeholder="4-6 أرقام" autocomplete="off"></div>
+  <div class="field"><label class="f-lab">تأكيده</label><input class="inp" id="vPin2" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></div></div>
+  <p class="pin-err" id="vErr"></p>
+  <button class="btn wide" id="vGo">تأكيد ودخول</button>
+  <button class="link" data-a="sendCode" style="margin-top:14px">ما وصلني، أرسلي رمز جديد</button></div></div>`;
+  setTimeout(()=>{const i=$('#vCode');if(i)i.focus()},200);
+  $('#vGo').onclick=e=>{
+    const code=toEn($('#vCode').value).replace(/\D/g,''),a=toEn($('#vPin').value),b=toEn($('#vPin2').value);
+    const err=m=>{$('#vErr').textContent=m};
+    if(code.length!==6)return err('اكتبي رمز التحقق كامل (6 أرقام)');
+    if(!/^\d{4,6}$/.test(a))return err('الرمز السري الجديد لازم يكون من 4 إلى 6 أرقام');
+    if(a!==b)return err('الرمزين غير متطابقين');
+    err('');
+    act(e.currentTarget,async()=>{
+      try{const r=await call('verifyCode',{uid:u.id,code,pin:a});toast('تم فتح حسابك ✓','ok');afterLogin(r)}
+      catch(x){err(x.message);if(x.code==='CODE_EXP')$('#vCode').value=''}
+    });
+  };
+}
 
 /* =================== التطبيق =================== */
 async function boot(){if(S.token)await loadApp('home');else await showLogin()}
+function applyInit(d,tab,fromCache){
+  S.me=d.me;S.salon=d.salon;S.forms=d.forms;S.products=d.products;S.cats=d.cats;S.settings=d.settings||{};
+  // من النسخة المحفوظة: المسودات من الجوال نفسه (الأحدث)، وليس من بيانات الخادم القديمة
+  S.drafts=fromCache?Object.values(localDrafts()).sort((a,b)=>String(b.updated).localeCompare(String(a.updated))):mergeDrafts(d.drafts);
+  S.tab=tab||S.tab||'home';S.wiz=null;
+  closeAllSheets();renderShell();
+  syncDirtyDrafts();
+}
+// السرعة: آخر بيانات محفوظة على الجوال تظهر فورًا، والخادم يحدّثها بالخلفية
 async function loadApp(tab){
   closeAllSheets();
-  app.innerHTML=splash();
+  const c=LS.get('init',null);
+  const shown=!!(c&&c.d&&S.token&&String(S.token).split('.')[0]===c.uid);
+  if(shown)applyInit(c.d,tab,true);else app.innerHTML=splash();
   try{
     const d=await call('init');
+    LS.set('init',{uid:d.me.id,d});
+    if(!shown){applyInit(d,tab);return}
+    // تحديث صامت: نعيد رسم الرئيسية فقط إذا تغيّر شيء يظهر فيها، ولا نقاطع الموظفة داخل استبيان أو نافذة
+    const sig=x=>JSON.stringify([x.me,x.salon,x.forms,x.drafts]);
+    const visibleChanged=sig(d)!==sig(c.d);
     S.me=d.me;S.salon=d.salon;S.forms=d.forms;S.products=d.products;S.cats=d.cats;S.settings=d.settings||{};
-    S.drafts=mergeDrafts(d.drafts);S.tab=tab||S.tab||'home';S.wiz=null;
-    renderShell();
-    syncDirtyDrafts();
-  }catch(e){if(e.code!=='AUTH')app.innerHTML=`<div class="center-msg">${logo('lg')}<p>${esc(e.message)}</p><button class="btn" data-a="reload">إعادة المحاولة</button></div>`}
+    S.drafts=mergeDrafts(d.drafts);
+    if(visibleChanged&&!S.wiz&&!S.fb&&!sheets.length&&S.tab==='home'&&$('#view'))renderShell();
+  }catch(e){if(e.code!=='AUTH'&&!shown)app.innerHTML=`<div class="center-msg">${logo('lg')}<p>${esc(e.message)}</p><button class="btn" data-a="reload">إعادة المحاولة</button></div>`}
 }
 function navItems(){
   return isAdmin()?[['home','الرئيسية',ic.home],['stock','المخزون',ic.box],['records','السجلات',ic.list],['team','الفريق',ic.users],['more','المزيد',ic.more]]
@@ -556,11 +641,20 @@ async function loadMyToday(){
     el.innerHTML=`<h3 class="sec">سجلاتي اليوم (${rs.filter(r=>r.status==='مكتمل').length})</h3>${recListHtml(rs,false)||'<p class="empty">ما سجّلتي شيء اليوم.</p>'}`;
   }catch(e){const el=$('#homeMore');if(el)el.innerHTML=''}
 }
+// السرعة: آخر لوحة محفوظة تظهر فورًا وتتحدث بالخلفية
 async function loadDash(){
-  let d;try{d=await call('dashboard')}catch(e){const el=$('#homeMore');if(el)el.innerHTML=`<p class="empty">${esc(e.message)}</p>`;return}
+  const key='dash_'+(S.me?S.me.id:'');
+  const c=LS.get(key,null);
+  if(c)drawDash(c);
+  let d;try{d=await call('dashboard')}catch(e){const el=$('#homeMore');if(el&&!c)el.innerHTML=`<p class="empty">${esc(e.message)}</p>`;return}
+  LS.set(key,d);
+  if(JSON.stringify(d)!==JSON.stringify(c))drawDash(d);
+}
+function drawDash(d){
   const el=$('#homeMore');if(!el)return;
   const maxTop=Math.max(1,...d.top.map(t=>t.amount));
   el.innerHTML=`
+  ${(d.locked||[]).map(r=>`<div class="alert"><div class="grow"><b>🔒 ${esc(r.name)}</b> انقفل حسابها بعد محاولات خاطئة<br><small>إذا لها إيميل مسجل تقدر تفتحه بنفسها برمز تحقق، أو افتحيه من هنا</small></div><button class="btn sm" data-a="unlockUser" data-id="${esc(r.uid)}" data-name="${esc(r.name)}">فتح</button></div>`).join('')}
   ${d.pinRequests.map(r=>`<div class="alert"><div class="grow"><b>${esc(r.name)}</b> نست رمزها<br><small>${esc(r.at)}</small></div><button class="btn sm" data-a="resetPinFor" data-id="${esc(r.uid)}" data-name="${esc(r.name)}">رمز جديد</button><button class="icon-btn sm" data-a="dismissReq" data-id="${esc(r.uid)}" aria-label="تجاهل">${ic.x}</button></div>`).join('')}
   <h3 class="sec">اليوم</h3>
   <div class="stats">
@@ -577,6 +671,10 @@ async function loadDash(){
   ${d.top.length?`<h3 class="sec">الأكثر استهلاكًا هذا الشهر</h3><div class="card">${d.top.map(t=>`<div style="margin-bottom:10px"><div class="row2" style="justify-content:space-between"><span>${esc(t.name)}</span><b style="flex:none">${fmtN(t.amount)} ${esc(t.unit||'غ')}</b></div><div class="bar"><i style="width:${Math.round(t.amount/maxTop*100)}%"></i></div></div>`).join('')}</div>`:''}
   ${d.byStaff.length?`<h3 class="sec">خدمات اليوم حسب الموظفة</h3><div class="list">${d.byStaff.map(s=>`<div class="li">${avatar(s.name,'sm')}<div class="grow"><b>${esc(s.name)}</b></div><b>${s.count}</b></div>`).join('')}</div>`:''}`;
 }
+A.unlockUser=async el=>{
+  if(!await ask('فتح حساب '+el.dataset.name+'؟','تقدر تدخل برمزها الحالي. إذا تتوقعين إن أحد غيرها كان يحاول يدخل، أعطيها رمزًا جديدًا بدل الفتح.','فتح'))return;
+  await act(null,async()=>{await call('unlockUser',{id:el.dataset.id});toast('تم فتح الحساب ✓','ok');if($('#homeMore'))loadDash();if($('#tList'))loadTeam()});
+};
 A.goStock=el=>{S.sf={q:'',filter:el.dataset.f||'all',cat:''};goTab('stock')};
 A.dismissReq=el=>act(el,async()=>{await call('dismissPinReq',{uid:el.dataset.id});loadDash()});
 A.resetPinFor=el=>resetPinSheet({id:el.dataset.id,name:el.dataset.name},()=>{if(S.tab==='home')loadDash();else loadTeam()});
@@ -984,7 +1082,7 @@ async function loadTeam(){
     const grp=[['owner','المالكة'],['reception','الاستقبال'],['staff','الموظفات']];
     el.innerHTML=d.pinRequests.map(r=>`<div class="alert"><div class="grow"><b>${esc(r.name)}</b> طلبت رمزًا جديدًا<br><small>${esc(r.at)}</small></div><button class="btn sm" data-a="resetPinFor" data-id="${esc(r.uid)}" data-name="${esc(r.name)}">رمز جديد</button></div>`).join('')+
     grp.map(([k,t])=>{const us=d.users.filter(u=>u.role===k);if(!us.length)return'';
-      return `<h3 class="sec">${t} (${us.filter(u=>u.active).length})</h3><div class="list">${us.map(u=>`<button class="li ${u.active?'':'off'}" ${u.canManage?`data-a="editUser" data-id="${esc(u.id)}"`:'disabled style="opacity:1"'}>${avatar(u.name,u.role==='staff'?'sm':'sm g')}<div class="grow"><b>${esc(u.name)}${u.id===S.me.id?' <span class="tag">أنتِ</span>':''}</b><small>${u.active?'نشط':'موقوف'} · أُضيفت ${esc(u.added)}</small></div>${u.pinRequest?'<span class="tag warn">نست الرمز</span>':''}${u.canManage?ic.chev.replace('<svg','<svg style="width:18px;color:var(--mut)"'):''}</button>`).join('')}</div>`}).join('');
+      return `<h3 class="sec">${t} (${us.filter(u=>u.active).length})</h3><div class="list">${us.map(u=>`<button class="li ${u.active?'':'off'}" ${u.canManage?`data-a="editUser" data-id="${esc(u.id)}"`:'disabled style="opacity:1"'}>${avatar(u.name,u.role==='staff'?'sm':'sm g')}<div class="grow"><b>${esc(u.name)}${u.id===S.me.id?' <span class="tag">أنتِ</span>':''}</b><small>${u.active?'نشط':'موقوف'} · أُضيفت ${esc(u.added)}${u.canManage&&!u.email&&u.role!=='owner'?' · بدون إيميل':''}</small></div>${u.locked?'<span class="tag err">🔒 مقفل</span>':''}${u.pinRequest?'<span class="tag warn">نست الرمز</span>':''}${u.canManage?ic.chev.replace('<svg','<svg style="width:18px;color:var(--mut)"'):''}</button>`).join('')}</div>`}).join('');
   }catch(e){const el=$('#tList');if(el)el.innerHTML=`<p class="empty">${esc(e.message)}</p>`}
 }
 function roleOptions(cur){
@@ -995,6 +1093,7 @@ A.addUser=()=>{
   const s=openSheet(`${sheetHead('إضافة حساب')}
   <div class="field"><label class="f-lab">الاسم <em>*</em></label><input class="inp" id="uName" placeholder="الاسم كما يظهر في شاشة الدخول"></div>
   <div class="field"><label class="f-lab">الدور</label><select class="inp" id="uRole">${roleOptions('staff')}</select></div>
+  ${emailField('')}
   <div class="row2"><div class="field"><label class="f-lab">الرمز السري <em>*</em></label><input class="inp" id="uPin" inputmode="numeric" maxlength="6" placeholder="4-6 أرقام" autocomplete="off"></div>
   <div class="field"><label class="f-lab">تأكيد الرمز</label><input class="inp" id="uPin2" inputmode="numeric" maxlength="6" autocomplete="off"></div></div>
   <div class="note-box">أعطي الموظفة رمزها، وتقدر تغيّره بنفسها من "حسابي".</div>
@@ -1002,14 +1101,17 @@ A.addUser=()=>{
   s.querySelector('#uSave').onclick=e=>{
     const pin=toEn(s.querySelector('#uPin').value),pin2=toEn(s.querySelector('#uPin2').value);
     if(pin!==pin2){toast('الرمزين غير متطابقين','err');return}
-    act(e.currentTarget,async()=>{await call('saveUser',{name:s.querySelector('#uName').value,role:s.querySelector('#uRole').value,pin});closeSheet();toast('تمت الإضافة ✓','ok');loadTeam()});
+    act(e.currentTarget,async()=>{await call('saveUser',{name:s.querySelector('#uName').value,role:s.querySelector('#uRole').value,email:s.querySelector('#uEmail').value,pin});closeSheet();toast('تمت الإضافة ✓','ok');loadTeam()});
   };
 };
+const emailField=v=>`<div class="field"><label class="f-lab">إيميلها (لفتح الحساب إذا انقفل)</label><input class="inp" id="uEmail" type="email" dir="ltr" inputmode="email" autocomplete="off" value="${esc(v||'')}" placeholder="name@gmail.com"><small>إذا غلطت بالرمز 5 مرات ينقفل الحساب، وتفتحه برمز يوصلها على هذا الإيميل.</small></div>`;
 A.editUser=el=>{
   const u=S.team.find(x=>x.id===el.dataset.id);if(!u)return;
   const s=openSheet(`${sheetHead(u.name)}
   <div class="field"><label class="f-lab">الاسم</label><input class="inp" id="uName" value="${esc(u.name)}"></div>
   <div class="field"><label class="f-lab">الدور</label><select class="inp" id="uRole">${roleOptions(u.role)}</select></div>
+  ${emailField(u.email)}
+  ${u.locked?`<div class="note-box warn">🔒 الحساب مقفل بعد محاولات خاطئة. <button class="link" id="uUnlock">فتح الحساب</button></div>`:''}
   <label class="switch-row"><input type="checkbox" id="uAct" ${u.active?'checked':''}><span>الحساب نشط (يقدر يدخل)</span></label>
   ${!u.active?'<div class="note-box warn">عند إعادة التفعيل أعطيها رمزًا جديدًا من الزر تحت.</div>':''}
   <button class="btn wide" id="uSave" style="margin-top:8px">حفظ</button><hr>
@@ -1017,9 +1119,10 @@ A.editUser=el=>{
   s.querySelector('#uSave').onclick=e=>act(e.currentTarget,async()=>{
     const active=s.querySelector('#uAct').checked;
     if(!active&&u.active&&!await ask('إيقاف الحساب؟',u.name+' ما راح تقدر تدخل، وتنقفل جلستها المفتوحة. سجلاتها تبقى محفوظة.','إيقاف',{danger:true}))return;
-    await call('saveUser',{id:u.id,name:s.querySelector('#uName').value,role:s.querySelector('#uRole').value,active});
+    await call('saveUser',{id:u.id,name:s.querySelector('#uName').value,role:s.querySelector('#uRole').value,email:s.querySelector('#uEmail').value,active});
     closeAllSheets();toast('تم الحفظ ✓','ok');loadTeam();
   });
+  const ul=s.querySelector('#uUnlock');if(ul)ul.onclick=()=>{closeAllSheets();A.unlockUser({dataset:{id:u.id,name:u.name}})};
   s.querySelector('#uReset').onclick=()=>resetPinSheet(u,()=>{closeAllSheets();loadTeam()});
 };
 function resetPinSheet(u,after){
@@ -1050,7 +1153,7 @@ function tabMore(v){
    <hr><p class="muted xs">نسخة احتياطية كاملة بصيغة Excel تُحفظ تلقائيًا كل يوم في Google Drive، ويُحتفظ بآخر 30 نسخة.</p><button class="btn ghost sm" data-a="backupNow">نسخة احتياطية الآن</button><div id="bkRes"></div></section>`:''}
   <section class="card"><h3>حسابي</h3><div class="row2" style="margin-bottom:12px">${avatar(S.me.name,'sm')}<div style="flex:5"><b>${esc(S.me.name)}</b><small>${esc(S.me.roleName||ROLE_NAMES[S.me.role])}</small></div></div>
    <div class="row2"><button class="btn ghost" data-a="changePin">تغيير رمزي</button><button class="btn ghost danger-t" data-a="logout">تسجيل الخروج</button></div></section>
-  <p class="muted xs center">الإصدار 1.0</p>`;
+  <p class="muted xs center">الإصدار 4</p>`;
 }
 A.exportMonth=el=>act(el,async()=>{
   const m=$('#expM').value;if(!m){toast('اختاري الشهر','err');return}
@@ -1072,7 +1175,7 @@ function reportHtml(r){
   ${card(r.team,null,'team')}<h3 class="sec">حسب الموظفة</h3>${r.staff.map(g=>card(g,r.team)).join('')}
   ${r.forms.length>1?`<h3 class="sec">حسب الاستبيان</h3>${r.forms.map(g=>card(g,null)).join('')}`:''}`;
 }
-A.logout=async()=>{if(!await ask('تسجيل الخروج؟','','خروج'))return;S.token='';LS.del('token');showLogin()};
+A.logout=async()=>{if(!await ask('تسجيل الخروج؟','','خروج'))return;S.token='';LS.del('token');LS.del('init');if(S.me)LS.del('dash_'+S.me.id);showLogin()};
 A.changePin=()=>{
   const s=openSheet(`${sheetHead('تغيير رمزي')}
   <div class="field"><label class="f-lab">الرمز الحالي</label><input class="inp" id="cp0" inputmode="numeric" maxlength="6" type="password" autocomplete="off"></div>
