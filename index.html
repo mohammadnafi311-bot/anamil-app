@@ -377,6 +377,12 @@ select.inp{background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%
 /* نقطة الشرح */
 .tip{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--gold-l);color:var(--gold-d);font-size:.75rem;font-weight:800;vertical-align:middle;margin-inline-start:6px;border:1px solid #E6D3AA;flex:none;line-height:1}
 .pin-screen .tip,.top .tip,.wiz-top .tip{background:rgba(230,203,140,.2);color:var(--gold-hi);border-color:rgba(230,203,140,.35)}
+.perm-list{display:grid;gap:6px}
+.perm-row{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}
+.perm-row input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--gold-d)}
+.perm-row b{display:block;font-size:.95rem;color:var(--teal-d)}
+.perm-row small{display:block;font-size:.8rem;line-height:1.6}
+.perm-row:has(input:checked){border-color:var(--gold);background:var(--gold-l)}
 .tip-body{font-size:1rem;line-height:1.9;color:var(--ink)}
 
 /* حقل إضافي + الأوقات التلقائية */
@@ -438,7 +444,10 @@ const fmtN=n=>(n===null||n===undefined||n===''||isNaN(n))?'':(Math.round(Number(
 const norm=s=>String(s||'').toLowerCase().replace(/[ً-ٟ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim();
 const uuid=()=>(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,12);
 const nid=()=>'f'+Math.random().toString(36).slice(2,8);
-const isAdmin=()=>!!S.me&&(S.me.role==='owner'||S.me.role==='reception');
+const DEF_PERMS={reception:['stock','records','cancel','dash','reports','team'],staff:[]};
+const can=k=>!!S.me&&(S.me.role==='owner'||(S.me.perms||DEF_PERMS[S.me.role]||[]).includes(k));
+const moreAdmin=()=>!!S.me&&(S.me.role==='owner'||can('reports')||can('forms'));
+const isAdmin=()=>!!S.me&&(S.me.role==='owner'||['stock','records','dash','team','reports','forms'].some(can));
 const isOwner=()=>!!S.me&&S.me.role==='owner';
 const firstName=n=>String(n||'').split(' ')[0];
 const ROLE_NAMES={owner:'المالكة',reception:'الاستقبال',staff:'موظفة'};
@@ -677,8 +686,12 @@ async function loadApp(tab){
   }catch(e){if(e.code!=='AUTH'&&!shown)app.innerHTML=`<div class="center-msg">${logo('lg')}<p>${esc(e.message)}</p><button class="btn" data-a="reload">إعادة المحاولة</button></div>`}
 }
 function navItems(){
-  return isAdmin()?[['home','الرئيسية',ic.home],['stock','المخزون',ic.box],['records','السجلات',ic.list],['team','الفريق',ic.users],['more','المزيد',ic.more]]
-  :[['home','الرئيسية',ic.home],['more','حسابي',ic.user]];
+  const n=[['home','الرئيسية',ic.home]];
+  if(can('stock'))n.push(['stock','المخزون',ic.box]);
+  if(can('records'))n.push(['records','السجلات',ic.list]);
+  if(can('team'))n.push(['team','الفريق',ic.users]);
+  n.push(moreAdmin()?['more','المزيد',ic.more]:['more','حسابي',ic.user]);
+  return n;
 }
 function renderShell(){
   S.wiz=null;S.fb=null;
@@ -767,8 +780,8 @@ function tabHome(v){
   <h3 class="sec">استبيان جديد</h3>
   <div class="form-cards">${forms.map(f=>`<button class="form-card" data-a="startForm" data-id="${esc(f.id)}"><span class="fc-ic">${esc(f.icon||'✦')}</span><span><b>${esc(f.name)}</b><small>${f.steps.length} صفحات</small></span><span class="fc-go">ابدئي ‹</span></button>`).join('')||'<p class="empty">لا يوجد استبيان مفعّل.</p>'}</div>
   ${draftsHtml()}
-  ${isAdmin()?'<div id="homeMore"><div class="skeleton"></div></div>':''}`;
-  if(isAdmin())loadDash();
+  ${can('dash')?'<div id="homeMore"><div class="skeleton"></div></div>':''}`;
+  if(can('dash'))loadDash();
 }
 async function loadMyToday(){
   try{
@@ -1024,10 +1037,10 @@ function renderDone(r,w){
   const cf=clientField(w.form);
   app.innerHTML=`<div class="done-screen"><div class="done-ic">${ic.check}</div><h1 style="font-size:1.5rem">تم الحفظ</h1>
   <p class="muted">${esc(cf&&w.data[cf.id]||'')} · سجل رقم <b>${esc(r.id)}</b></p>
-  ${r.uses.length?`<div class="list">${r.uses.map(u=>`<div class="li"><div class="grow"><b>${esc(u.name)}</b><small>${esc(u.field)}${isAdmin()?(u.free?' · غير موجود في المخزون (ما انخصم)':(u.tracked===false?' · المنتج كميته غير مسجلة':'')):''}</small></div><span class="qty-neg">-${fmtN(u.amount)} ${esc(u.unit)}</span></div>`).join('')}</div>`:''}
-  ${isAdmin()&&r.low&&r.low.length?`<div class="alert err" style="width:100%;max-width:460px"><div class="grow"><b>تنبيه مخزون</b><br><small>${r.low.map(p=>esc(p.name)).join('، ')} وصل للحد الأدنى</small></div></div>`:''}
+  ${r.uses.length?`<div class="list">${r.uses.map(u=>`<div class="li"><div class="grow"><b>${esc(u.name)}</b><small>${esc(u.field)}${can('stock')?(u.free?' · غير موجود في المخزون (ما انخصم)':(u.tracked===false?' · المنتج كميته غير مسجلة':'')):''}</small></div><span class="qty-neg">-${fmtN(u.amount)} ${esc(u.unit)}</span></div>`).join('')}</div>`:''}
+  ${can('stock')&&r.low&&r.low.length?`<div class="alert err" style="width:100%;max-width:460px"><div class="grow"><b>تنبيه مخزون</b><br><small>${r.low.map(p=>esc(p.name)).join('، ')} وصل للحد الأدنى</small></div></div>`:''}
   <div class="acts"><button class="btn big" data-a="startForm" data-id="${esc(w.formId)}">استبيان جديد</button><button class="btn ghost" data-a="goHome">الرئيسية</button></div></div>`;
-  if(isAdmin())call('listProducts').then(d=>{S.products=d.products}).catch(()=>{});
+  if(can('stock'))call('listProducts').then(d=>{S.products=d.products}).catch(()=>{});
 }
 A.goHome=()=>goTab('home');
 
@@ -1039,9 +1052,9 @@ function recListHtml(rs,showStaff){
 function tabRecords(v){
   S.rf=S.rf||{from:todayStr(),to:todayStr(),k:'today',staff:''};
   const rf=S.rf;
-  v.innerHTML=`<h1 class="pg-h">${isAdmin()?'السجلات':'سجلاتي'}</h1>
+  v.innerHTML=`<h1 class="pg-h">${can('records')?'السجلات':'سجلاتي'}</h1>
   <div class="chips scroll">${[['today','اليوم'],['yest','أمس'],['week','آخر 7 أيام'],['month','هذا الشهر']].map(([k,t])=>`<button class="chip ${rf.k===k?'on':''}" data-a="recRange" data-k="${k}">${t}</button>`).join('')}</div>
-  <div class="row2"><input type="date" class="inp sm" id="rfDate" value="${rf.k==='day'?rf.from:''}" aria-label="يوم محدد">${isAdmin()?`<select class="inp sm" id="rfStaff"><option value="">كل الموظفات</option></select>`:''}</div>
+  <div class="row2"><input type="date" class="inp sm" id="rfDate" value="${rf.k==='day'?rf.from:''}" aria-label="يوم محدد">${can('records')?`<select class="inp sm" id="rfStaff"><option value="">كل الموظفات</option></select>`:''}</div>
   <div id="recList"><div class="skeleton"></div></div>`;
   $('#rfDate').onchange=e=>{if(!e.target.value)return;Object.assign(S.rf,{from:e.target.value,to:e.target.value,k:'day'});tabRecords(v)};
   loadRecords();
@@ -1060,7 +1073,7 @@ async function loadRecords(){
     function draw(){
       const list=rs.filter(r=>!S.rf.staff||r.staff===S.rf.staff);
       const done=list.filter(r=>r.status==='مكتمل').length;
-      el.innerHTML=`<p class="muted xs" style="margin:8px 2px">${done} سجل مكتمل${list.length>done?` · ${list.length-done} ملغي`:''}</p>${recListHtml(list,isAdmin())||'<p class="empty">لا توجد سجلات في هذه الفترة.</p>'}`;
+      el.innerHTML=`<p class="muted xs" style="margin:8px 2px">${done} سجل مكتمل${list.length>done?` · ${list.length-done} ملغي`:''}</p>${recListHtml(list,can('records'))||'<p class="empty">لا توجد سجلات في هذه الفترة.</p>'}`;
     }
     draw();
   }catch(e){const el=$('#recList');if(el)el.innerHTML=`<p class="empty">${esc(e.message)}</p>`}
@@ -1074,7 +1087,7 @@ A.openRecord=el=>act(null,async()=>{
   ${r.status!=='مكتمل'?`<div class="note-box warn">ملغي بواسطة ${esc(r.cancelBy)}: ${esc(r.cancelReason)}</div>`:''}</div>
   ${r.uses.length?`<div class="rv-card uses"><div class="rv-h"><b>المخصوم من المخزون</b></div>${r.uses.map(u=>`<div class="rv-row"><span>${esc(u.name)}${u.free?' <span class="tag warn">غير مسجل</span>':''}</span><b>${fmtN(u.amount)} ${esc(u.unit)}</b></div>`).join('')}</div>`:''}
   ${body}
-  ${isAdmin()&&r.status==='مكتمل'?`<button class="btn ghost danger-t wide" data-k="cancel" style="margin-top:8px">إلغاء السجل وإرجاع الكميات للمخزون</button>`:''}`,'tall');
+  ${can('cancel')&&r.status==='مكتمل'?`<button class="btn ghost danger-t wide" data-k="cancel" style="margin-top:8px">إلغاء السجل وإرجاع الكميات للمخزون</button>`:''}`,'tall');
   const cb=s.querySelector('[data-k=cancel]');
   if(cb)cb.onclick=async()=>{
     const reason=await ask('إلغاء السجل '+r.id,'الكميات المخصومة بترجع للمخزون. هذا الإجراء يُسجَّل باسمك.','إلغاء السجل',{danger:true,input:'سبب الإلغاء (مثل: تسجيل مكرر، خطأ في الكميات)'});
@@ -1152,13 +1165,13 @@ function productSheet(id){
   <div class="p-head"><small>${esc(p.cat)}${p.active?'':' · مخفي عن الموظفات'}</small>
    <div class="big-qty">${p.qty===null?'—':fmtN(p.qty)} <span style="font-size:1rem" class="muted">${esc(p.unit)}</span></div>
    <small>${p.qty===null?'الكمية غير مسجلة بعد، فما ينخصم منه شيء':''}${p.pack&&p.qty!==null?'≈ '+fmtN(p.qty/p.pack)+' عبوة · ':''}${p.qty!==null?(p.min!==null?'ينبهك عند '+fmtN(p.min)+' '+esc(p.unit):'بدون تنبيه'):''}${p.updated?' · آخر تحديث '+esc(p.updated):''}</small>
-   ${isOwner()?(p.unitCost!=null?`<small style="display:block;margin-top:4px">سعر العبوة ${fmtN(p.price)} ر.س · تكلفة ${esc(p.unit)} الواحد ${fmtN(Math.round(p.unitCost*1000)/1000)} ر.س${p.qty?` · قيمة الموجود ${fmtN(p.qty*p.unitCost)} ر.س`:''}</small>`:'<small style="display:block;margin-top:4px">ما فيه سعر. أضيفيه من "تعديل بيانات المنتج" عشان تنحسب تكلفة الخدمات.</small>'):''}</div>
+   ${can('costs')?(p.unitCost!=null?`<small style="display:block;margin-top:4px">سعر العبوة ${fmtN(p.price)} ر.س · تكلفة ${esc(p.unit)} الواحد ${fmtN(Math.round(p.unitCost*1000)/1000)} ر.س${p.qty?` · قيمة الموجود ${fmtN(p.qty*p.unitCost)} ر.س`:''}</small>`:'<small style="display:block;margin-top:4px">ما فيه سعر. أضيفيه من "تعديل بيانات المنتج" عشان تنحسب تكلفة الخدمات.</small>'):''}</div>
   <div class="act-list">
    <button class="act-item ${p.qty===null?'':'main'}" data-k="receive"><span class="ai-ic">📦</span><span><b>استلمت بضاعة</b><small>وصلتك كمية جديدة؟ تنضاف على الموجود</small></span></button>
    <button class="act-item ${p.qty===null?'main':''}" data-k="count"><span class="ai-ic">🔢</span><span><b>عدّيت الموجود</b><small>اكتبي الكمية الموجودة فعليًا، وتصير هي الرصيد</small></span></button>
    <button class="act-item" data-k="adjust" ${p.qty===null?'disabled':''}><span class="ai-ic">🗑</span><span><b>تالف أو هدر</b><small>انسكب، انتهت صلاحيته، أو انرمى. ينخصم من الموجود</small></span></button>
   </div>
-  <div class="row2"><button class="btn ghost" data-k="edit">تعديل بيانات المنتج</button><button class="btn ghost danger-t" data-k="del">حذف المنتج</button></div>
+  <div class="row2"><button class="btn ghost" data-k="edit">تعديل بيانات المنتج</button>${can('delProduct')?`<button class="btn ghost danger-t" data-k="del">${ic.trash} حذف المنتج</button>`:''}</div>
   <h3 class="sec">آخر الحركات ${tip('كل تغيير على الكمية يُسجَّل هنا: مين سواه ومتى. "استُخدم في خدمة" يعني انخصم تلقائيًا من استبيان، ورقم السجل جنبه.','سجل الحركات')}</h3><div id="mvList" class="mv-list"><div class="skeleton"></div></div>`,'tall');
   s.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(k==='edit')productEditSheet(p);else if(k==='del')deleteProduct(p);else moveSheet(p,k)});
   call('listMoves',{pid:id}).then(ms=>{const el=s.querySelector('#mvList');if(!el)return;
@@ -1171,7 +1184,7 @@ async function deleteProduct(p){
     await call('deleteProduct',{id:p.id});
     S.products=S.products.filter(x=>x.id!==p.id);
     closeAllSheets();toast('تم حذف المنتج ✓','ok');
-    if(S.tab==='stock'&&$('#sList'))drawStock();else if(S.tab==='home'&&isAdmin())loadDash();
+    if(S.tab==='stock'&&$('#sList'))drawStock();else if(S.tab==='home'&&can('dash'))loadDash();
   }catch(e){toast(e.message,'err')}
 }
 function moveSheet(p,kind){
@@ -1216,7 +1229,7 @@ function productEditSheet(p,prefill){
   <div class="row2"><div class="field"><label class="f-lab">الوحدة ${tip('الوحدة اللي تقيسين فيها المنتج: غرام للبودرة والصبغة، مل للأوكسجين، قطعة للأشياء اللي تنعد.','الوحدة')}</label><select class="inp" id="pUnit">${['غ','مل','قطعة'].map(u=>`<option ${p.unit===u?'selected':''}>${u}</option>`).join('')}</select></div>
   <div class="field"><label class="f-lab">حجم العبوة ${tip('كم غرام أو مل في العلبة الوحدة. مثلًا أنبوب الصبغة 60 غ. يفيد عشان تسجلين الاستلام بالعلب بدل الغرامات، وتطلع لك قائمة الطلب بعدد العلب.','حجم العبوة')}</label><input class="inp" id="pPack" inputmode="decimal" value="${p.pack==null?'':p.pack}" placeholder="مثل 60"></div></div>
   <div class="field"><label class="f-lab">نبّهيني إذا نزلت الكمية عن ${tip('لما توصل الكمية لهذا الرقم، يصير المنتج أحمر ويطلع في قائمة الطلب. اختاري رقم يكفيك لين توصل الطلبية الجديدة.','حد التنبيه')}</label><input class="inp" id="pMin" inputmode="decimal" value="${p.min==null?'':p.min}" placeholder="مثل 120"></div>
-  ${isOwner()?`<div class="field"><label class="f-lab">سعر شراء العبوة (ر.س) ${tip('سعر العلبة الوحدة اللي تشترينها. منه يحسب التطبيق تكلفة كل خدمة. يظهر لك أنتِ فقط، وما تشوفه الموظفات ولا الاستقبال.','السعر')}</label><input class="inp" id="pPrice" inputmode="decimal" value="${p.price==null?'':p.price}" placeholder="مثل 45"></div>`:''}
+  ${can('costs')?`<div class="field"><label class="f-lab">سعر شراء العبوة (ر.س) ${tip('سعر العلبة الوحدة اللي تشترينها. منه يحسب التطبيق تكلفة كل خدمة. يظهر لك أنتِ فقط، وللي أعطيتيها صلاحية «الأسعار والتكاليف».','السعر')}</label><input class="inp" id="pPrice" inputmode="decimal" value="${p.price==null?'':p.price}" placeholder="مثل 45"></div>`:''}
   ${isNew?'<div class="field"><label class="f-lab">الكمية الموجودة الآن (اختياري)</label><input class="inp" id="pInit" inputmode="decimal" placeholder="تقدرين تعبّينها بعدين من «عدّيت الموجود»"></div>':`<label class="switch-row"><input type="checkbox" id="pAct" ${p.active?'checked':''}><span>يظهر للموظفات في الاستبيان (إذا وقفتي استخدامه شيلي العلامة)</span></label>`}
   <button class="btn wide" id="pSave" style="margin-top:8px">${isNew?'إضافة المنتج':'حفظ التعديل'}</button>`);
   const cs=s.querySelector('#pCat'),cn=s.querySelector('#pCatNew');
@@ -1226,11 +1239,11 @@ function productEditSheet(p,prefill){
     if(cs.value==='__new'&&!cat){toast('اكتبي اسم الفئة','err');return}
     const g=id=>{const el=s.querySelector(id);return el?toEn(el.value).trim():''};
     act(e.currentTarget,async()=>{
-      const np=await call('saveProduct',{id:isNew?'':p.id,name:s.querySelector('#pName').value,cat,unit:s.querySelector('#pUnit').value,pack:g('#pPack'),min:g('#pMin'),price:isOwner()?g('#pPrice'):undefined,initQty:isNew?g('#pInit'):'',active:isNew?true:s.querySelector('#pAct').checked});
+      const np=await call('saveProduct',{id:isNew?'':p.id,name:s.querySelector('#pName').value,cat,unit:s.querySelector('#pUnit').value,pack:g('#pPack'),min:g('#pMin'),price:can('costs')?g('#pPrice'):undefined,initQty:isNew?g('#pInit'):'',active:isNew?true:s.querySelector('#pAct').checked});
       if(isNew)S.products.push(np);else{const i=S.products.findIndex(x=>x.id===p.id);if(i>=0)S.products[i]=np}
       if(S.cats.indexOf(np.cat)<0)S.cats.push(np.cat);
       closeAllSheets();toast(isNew?'تمت إضافة المنتج ✓':'تم الحفظ ✓','ok');
-      if(S.tab==='stock'&&$('#sList'))drawStock();else if(S.tab==='home'&&isAdmin())loadDash();
+      if(S.tab==='stock'&&$('#sList'))drawStock();else if(S.tab==='home'&&can('dash'))loadDash();
     });
   };
 }
@@ -1262,9 +1275,41 @@ async function loadTeam(){
     const grp=[['owner','المالكة'],['reception','الاستقبال'],['staff','الموظفات']];
     el.innerHTML=d.pinRequests.map(r=>`<div class="alert"><div class="grow"><b>${esc(r.name)}</b> طلبت رمزًا جديدًا<br><small>${esc(r.at)}</small></div><button class="btn sm" data-a="resetPinFor" data-id="${esc(r.uid)}" data-name="${esc(r.name)}">رمز جديد</button></div>`).join('')+
     grp.map(([k,t])=>{const us=d.users.filter(u=>u.role===k);if(!us.length)return'';
-      return `<h3 class="sec">${t} (${us.filter(u=>u.active).length})</h3><div class="list">${us.map(u=>`<button class="li ${u.active?'':'off'}" ${u.canManage?`data-a="editUser" data-id="${esc(u.id)}"`:'disabled style="opacity:1"'}>${avatar(u.name,u.role==='staff'?'sm':'sm g')}<div class="grow"><b>${esc(u.name)}${u.id===S.me.id?' <span class="tag">أنتِ</span>':''}</b><small>${u.active?'نشط':'موقوف'} · أُضيفت ${esc(u.added)}${u.canManage&&!u.email&&u.role!=='owner'?' · بدون إيميل':''}</small></div>${u.locked?'<span class="tag err">🔒 مقفل</span>':''}${u.pinRequest?'<span class="tag warn">نست الرمز</span>':''}${u.canManage?ic.chev.replace('<svg','<svg style="width:18px;color:var(--mut)"'):''}</button>`).join('')}</div>`}).join('');
+      return `<h3 class="sec">${t} (${us.filter(u=>u.active).length})</h3><div class="list">${us.map(u=>`<button class="li ${u.active?'':'off'}" ${u.canManage?`data-a="editUser" data-id="${esc(u.id)}"`:'disabled style="opacity:1"'}>${avatar(u.name,u.role==='staff'?'sm':'sm g')}<div class="grow"><b>${esc(u.name)}${u.id===S.me.id?' <span class="tag">أنتِ</span>':''}</b><small>${u.active?'نشط':'موقوف'} · أُضيفت ${esc(u.added)}${u.perms&&u.role!=='owner'?' · '+(u.perms.length?u.perms.length+' صلاحيات':'بدون صلاحيات'):''}${u.canManage&&!u.email&&u.role!=='owner'?' · بدون إيميل':''}</small></div>${u.locked?'<span class="tag err">🔒 مقفل</span>':''}${u.pinRequest?'<span class="tag warn">نست الرمز</span>':''}${u.canManage?ic.chev.replace('<svg','<svg style="width:18px;color:var(--mut)"'):''}</button>`).join('')}</div>`}).join('');
   }catch(e){const el=$('#tList');if(el)el.innerHTML=`<p class="empty">${esc(e.message)}</p>`}
 }
+const PERM_LIST=[
+ ['stock','المخزون','تشوف الكميات، وتسجّل الاستلام والعدّ والتالف، وتضيف وتعدّل المنتجات، وقائمة الطلب.'],
+ ['delProduct','حذف المنتجات','تحذف منتج من المخزون. تحتاج صلاحية المخزون.'],
+ ['records','سجلات كل الموظفات','تشوف كل الاستبيانات المسجلة وتفاصيلها، مو بس سجلاتها.'],
+ ['cancel','إلغاء السجلات','تلغي سجل غلط وترجع كمياته للمخزون. تحتاج صلاحية السجلات.'],
+ ['dash','أرقام الرئيسية','عدد الخدمات اليوم والشهر، والمنتجات اللي قربت تخلص، ومين تشتغل الحين.'],
+ ['reports','التقارير','مقارنة عدد الخدمات والاستهلاك بين الموظفات.'],
+ ['team','إدارة الموظفات','تضيف موظفة، وتفتح الحساب المقفل، وتعطي رمز جديد. للموظفات فقط، وما تقدر تعطيهن صلاحيات ولا تحذف أحد.'],
+ ['costs','الأسعار والتكاليف ⚠️','أسعار الشراء، وتكلفة المواد لكل خدمة، وملف المخزون الشهري. معلومات حساسة.'],
+ ['forms','تعديل الاستبيانات','تضيف استبيان وتعدّل حقوله. الحذف لك أنتِ فقط.']
+];
+function permsHtml(role,cur){
+  const on=new Set(cur||DEF_PERMS[role]||[]);
+  return `<div class="field" id="uPermsBox" ${role==='owner'?'hidden':''}><label class="f-lab">الصلاحيات ${tip('اختاري اللي تحتاجه في شغلها بس. بدون أي صلاحية: تعبّي الاستبيانات وتشوف آخر زيارات العميلة فقط، بدون أي أرقام تخص الصالون. والحذف النهائي (للحسابات والاستبيانات) لك أنتِ فقط دائمًا.','الصلاحيات')}</label>
+  <div class="perm-list">${PERM_LIST.map(([k,t,d])=>`<label class="perm-row"><input type="checkbox" data-perm="${k}" ${on.has(k)?'checked':''}><span><b>${t}</b><small>${d}</small></span></label>`).join('')}</div>
+  <div class="row2" style="margin-top:8px"><button type="button" class="btn ghost sm" id="pmNone">بدون صلاحيات</button><button type="button" class="btn ghost sm" id="pmDef">الافتراضي للدور</button></div></div>`;
+}
+function wirePerms(s){
+  const box=s.querySelector('#uPermsBox');if(!box)return;
+  const cb=k=>box.querySelector(`[data-perm="${k}"]`);
+  box.addEventListener('change',e=>{const k=e.target.dataset.perm;if(!k)return;
+    if(e.target.checked&&k==='cancel')cb('records').checked=true;
+    if(e.target.checked&&k==='delProduct')cb('stock').checked=true;
+    if(!e.target.checked&&k==='records')cb('cancel').checked=false;
+    if(!e.target.checked&&k==='stock')cb('delProduct').checked=false;
+  });
+  const set=a=>box.querySelectorAll('[data-perm]').forEach(c=>c.checked=a.includes(c.dataset.perm));
+  s.querySelector('#pmNone').onclick=()=>set([]);
+  s.querySelector('#pmDef').onclick=()=>set(DEF_PERMS[s.querySelector('#uRole').value]||[]);
+  const rs=s.querySelector('#uRole');if(rs)rs.addEventListener('change',()=>{box.hidden=rs.value==='owner';if(rs.dataset.fresh)set(DEF_PERMS[rs.value]||[])});
+}
+const readPerms=s=>{const box=s.querySelector('#uPermsBox');return box?[...box.querySelectorAll('[data-perm]:checked')].map(c=>c.dataset.perm):undefined};
 function roleOptions(cur){
   const allowed=isOwner()?['staff','reception','owner']:['staff'];
   return allowed.map(r=>`<option value="${r}" ${r===cur?'selected':''}>${ROLE_NAMES[r]}</option>`).join('');
@@ -1272,16 +1317,18 @@ function roleOptions(cur){
 A.addUser=()=>{
   const s=openSheet(`${sheetHead('إضافة حساب')}
   <div class="field"><label class="f-lab">الاسم <em>*</em></label><input class="inp" id="uName" placeholder="الاسم كما يظهر في شاشة الدخول"></div>
-  <div class="field"><label class="f-lab">الدور</label><select class="inp" id="uRole">${roleOptions('staff')}</select></div>
+  <div class="field"><label class="f-lab">الدور</label><select class="inp" id="uRole" data-fresh="1">${roleOptions('staff')}</select></div>
   ${emailField('')}
+  ${isOwner()?permsHtml('staff'):''}
   <div class="row2"><div class="field"><label class="f-lab">الرمز السري <em>*</em></label><input class="inp" id="uPin" inputmode="numeric" maxlength="6" placeholder="4-6 أرقام" autocomplete="off"></div>
   <div class="field"><label class="f-lab">تأكيد الرمز</label><input class="inp" id="uPin2" inputmode="numeric" maxlength="6" autocomplete="off"></div></div>
   <div class="note-box">أعطي الموظفة رمزها، وتقدر تغيّره بنفسها من "حسابي".</div>
   <button class="btn wide" id="uSave">إضافة</button>`);
+  wirePerms(s);
   s.querySelector('#uSave').onclick=e=>{
     const pin=toEn(s.querySelector('#uPin').value),pin2=toEn(s.querySelector('#uPin2').value);
     if(pin!==pin2){toast('الرمزين غير متطابقين','err');return}
-    act(e.currentTarget,async()=>{await call('saveUser',{name:s.querySelector('#uName').value,role:s.querySelector('#uRole').value,email:s.querySelector('#uEmail').value,pin});closeSheet();toast('تمت الإضافة ✓','ok');loadTeam()});
+    act(e.currentTarget,async()=>{await call('saveUser',{name:s.querySelector('#uName').value,role:s.querySelector('#uRole').value,email:s.querySelector('#uEmail').value,pin,perms:readPerms(s)});closeSheet();toast('تمت الإضافة ✓','ok');loadTeam()});
   };
 };
 const emailField=v=>`<div class="field"><label class="f-lab">إيميلها (لفتح الحساب إذا انقفل)</label><input class="inp" id="uEmail" type="email" dir="ltr" inputmode="email" autocomplete="off" value="${esc(v||'')}" placeholder="name@gmail.com"><small>إذا غلطت بالرمز 5 مرات ينقفل الحساب، وتفتحه برمز يوصلها على هذا الإيميل.</small></div>`;
@@ -1291,15 +1338,23 @@ A.editUser=el=>{
   <div class="field"><label class="f-lab">الاسم</label><input class="inp" id="uName" value="${esc(u.name)}"></div>
   <div class="field"><label class="f-lab">الدور</label><select class="inp" id="uRole">${roleOptions(u.role)}</select></div>
   ${emailField(u.email)}
+  ${isOwner()?permsHtml(u.role,u.perms):''}
   ${u.locked?`<div class="note-box warn">🔒 الحساب مقفل بعد محاولات خاطئة. <button class="link" id="uUnlock">فتح الحساب</button></div>`:''}
   <label class="switch-row"><input type="checkbox" id="uAct" ${u.active?'checked':''}><span>الحساب نشط (يقدر يدخل)</span></label>
   ${!u.active?'<div class="note-box warn">عند إعادة التفعيل أعطيها رمزًا جديدًا من الزر تحت.</div>':''}
   <button class="btn wide" id="uSave" style="margin-top:8px">حفظ</button><hr>
-  <button class="btn ghost wide" id="uReset">إعطاء رمز سري جديد</button>`);
+  <button class="btn ghost wide" id="uReset">إعطاء رمز سري جديد</button>
+  ${isOwner()?`<button class="btn ghost danger-t wide" id="uDel" style="margin-top:10px">${ic.trash} حذف الحساب نهائيًا</button>`:''}`,'tall');
+  wirePerms(s);
+  const del=s.querySelector('#uDel');
+  if(del)del.onclick=async()=>{
+    if(!await ask('حذف '+u.name+' نهائيًا؟','الحساب ينحذف وما تقدر تدخل أبدًا، واستبياناتها المفتوحة اللي ما خلصت تنحذف. سجلاتها المكتملة تبقى محفوظة باسمها. ما تقدرين ترجعين الحساب بعد الحذف. (إذا تبين توقفينها مؤقتًا، شيلي علامة "الحساب نشط" بدل الحذف)','حذف نهائي',{danger:true}))return;
+    act(del,async()=>{await call('deleteUser',{id:u.id});closeAllSheets();toast('تم حذف الحساب ✓','ok');loadTeam()});
+  };
   s.querySelector('#uSave').onclick=e=>act(e.currentTarget,async()=>{
     const active=s.querySelector('#uAct').checked;
     if(!active&&u.active&&!await ask('إيقاف الحساب؟',u.name+' ما راح تقدر تدخل، وتنقفل جلستها المفتوحة. سجلاتها تبقى محفوظة.','إيقاف',{danger:true}))return;
-    await call('saveUser',{id:u.id,name:s.querySelector('#uName').value,role:s.querySelector('#uRole').value,email:s.querySelector('#uEmail').value,active});
+    await call('saveUser',{id:u.id,name:s.querySelector('#uName').value,role:s.querySelector('#uRole').value,email:s.querySelector('#uEmail').value,active,perms:readPerms(s)});
     closeAllSheets();toast('تم الحفظ ✓','ok');loadTeam();
   });
   const ul=s.querySelector('#uUnlock');if(ul)ul.onclick=()=>{closeAllSheets();A.unlockUser({dataset:{id:u.id,name:u.name}})};
@@ -1320,20 +1375,20 @@ function resetPinSheet(u,after){
 function tabMore(v){
   const t=new Date();const pm=new Date(t.getFullYear(),t.getMonth()-1,1);
   const def=t.getDate()<=5?pm.getFullYear()+'-'+pad(pm.getMonth()+1):todayStr().slice(0,7);
-  v.innerHTML=`<h1 class="pg-h">${isAdmin()?'المزيد':'حسابي'}</h1>
-  ${isAdmin()?`<section class="card"><h3>التقارير ${tip('اختاري الشهر واضغطي عرض. يطلع لكل موظفة كم خدمة سوت، وكم تستخدم من المواد مقارنة بباقي الفريق. إذا الرقم أحمر يعني إنها تستخدم أكثر من المعتاد بشكل واضح، وتستاهل مراجعة أو تدريب.','التقارير')}</h3><p class="muted xs">لكل موظفة: عدد الخدمات، ومتوسط الكمية لكل خدمة مقارنة بالفريق (الأحمر = أعلى من متوسط الفريق بـ20% أو أكثر)، ومتوسط مدة الخدمة والانتظار${isOwner()?'، ومتوسط تكلفة المواد':''}.</p>
+  v.innerHTML=`<h1 class="pg-h">${moreAdmin()?'المزيد':'حسابي'}</h1>
+  ${can('reports')?`<section class="card"><h3>التقارير ${tip('اختاري الشهر واضغطي عرض. يطلع لكل موظفة كم خدمة سوت، وكم تستخدم من المواد مقارنة بباقي الفريق. إذا الرقم أحمر يعني إنها تستخدم أكثر من المعتاد بشكل واضح، وتستاهل مراجعة أو تدريب.','التقارير')}</h3><p class="muted xs">لكل موظفة: عدد الخدمات، ومتوسط الكمية لكل خدمة مقارنة بالفريق (الأحمر = أعلى من متوسط الفريق بـ20% أو أكثر)، ومتوسط مدة الخدمة والانتظار${can('costs')?'، ومتوسط تكلفة المواد':''}.</p>
    <div class="row-inp" style="margin-top:10px"><input type="month" class="inp" id="repM" value="${todayStr().slice(0,7)}" max="${todayStr().slice(0,7)}"><button class="btn" data-a="runReport">عرض</button></div><div id="repRes"></div></section>`:''}
-  ${isAdmin()?`<section class="card"><h3>ملف المخزون الشهري ${tip('ملف واحد للشهر فيه لكل منتج: كم كان أول الشهر، وكم استلمتي، وكم استُخدم، وكم المفروض يكون باقي. وفيه عمود فاضي تكتبين فيه العدّ الفعلي آخر الشهر، والملف يحسب لك الفرق (يعني الهدر أو الضايع) تلقائيًا.','ملف المخزون الشهري')}</h3><p class="muted xs">ينحفظ في Google Drive (نسخة Sheets ونسخة Excel). ويتسوى تلقائيًا أول كل شهر للشهر اللي قبله.</p>
+  ${can('reports')&&can('costs')?`<section class="card"><h3>ملف المخزون الشهري ${tip('ملف واحد للشهر فيه لكل منتج: كم كان أول الشهر، وكم استلمتي، وكم استُخدم، وكم المفروض يكون باقي. وفيه عمود فاضي تكتبين فيه العدّ الفعلي آخر الشهر، والملف يحسب لك الفرق (يعني الهدر أو الضايع) تلقائيًا.','ملف المخزون الشهري')}</h3><p class="muted xs">ينحفظ في Google Drive (نسخة Sheets ونسخة Excel). ويتسوى تلقائيًا أول كل شهر للشهر اللي قبله.</p>
    <div class="row-inp" style="margin-top:10px"><input type="month" class="inp" id="expM" value="${def}" max="${todayStr().slice(0,7)}"><button class="btn" data-a="exportMonth">إنشاء</button></div><div id="expRes"></div></section>`:''}
-  ${isOwner()?`<section class="card"><div class="card-h"><h3>الاستبيانات</h3><button class="btn sm" data-a="newForm">+ استبيان</button></div>
-   <div class="list" style="box-shadow:none;border:1px solid var(--line)">${S.forms.map(f=>`<button class="li" data-a="editForm" data-id="${esc(f.id)}"><span class="fc-ic" style="font-size:1.2rem">${esc(f.icon||'✦')}</span><div class="grow"><b>${esc(f.name)}</b><small>${f.steps.length} صفحات · ${allFields(f).length} حقل</small></div>${f.active?'<span class="tag ok">مفعّل</span>':'<span class="tag mute">موقوف</span>'}</button>`).join('')}</div></section>
-  <section class="card"><h3>الإعدادات</h3><div class="field"><label class="f-lab">اسم الصالون</label><input class="inp" id="setName" value="${esc(S.salon)}"></div>
+  ${can('forms')?`<section class="card"><div class="card-h"><h3>الاستبيانات</h3><button class="btn sm" data-a="newForm">+ استبيان</button></div>
+   <div class="list" style="box-shadow:none;border:1px solid var(--line)">${S.forms.map(f=>`<button class="li" data-a="editForm" data-id="${esc(f.id)}"><span class="fc-ic" style="font-size:1.2rem">${esc(f.icon||'✦')}</span><div class="grow"><b>${esc(f.name)}</b><small>${f.steps.length} صفحات · ${allFields(f).length} حقل</small></div>${f.active?'<span class="tag ok">مفعّل</span>':'<span class="tag mute">موقوف</span>'}</button>`).join('')}</div></section>`:''}
+  ${isOwner()?`<section class="card"><h3>الإعدادات</h3><div class="field"><label class="f-lab">اسم الصالون</label><input class="inp" id="setName" value="${esc(S.salon)}"></div>
    <div class="field"><label class="f-lab">إيميل تنبيهات المخزون</label><input class="inp" id="setEmail" type="email" dir="ltr" value="${esc((S.settings||{}).alertEmail||'')}" placeholder="اتركيه فاضي لإيقاف التنبيه"><small>يوصلك إيميل فيه قائمة الطلب أول ما ينزل أي منتج عن حد التنبيه.</small></div>
    <button class="btn sm" data-a="saveSettings">حفظ</button>
    <hr><p class="muted xs">نسخة احتياطية كاملة بصيغة Excel تُحفظ تلقائيًا كل يوم في Google Drive، ويُحتفظ بآخر 30 نسخة.</p><button class="btn ghost sm" data-a="backupNow">نسخة احتياطية الآن</button><div id="bkRes"></div></section>`:''}
   <section class="card"><h3>حسابي</h3><div class="row2" style="margin-bottom:12px">${avatar(S.me.name,'sm')}<div style="flex:5"><b>${esc(S.me.name)}</b><small>${esc(S.me.roleName||ROLE_NAMES[S.me.role])}</small></div></div>
    <div class="row2"><button class="btn ghost" data-a="changePin">تغيير رمزي</button><button class="btn ghost danger-t" data-a="logout">تسجيل الخروج</button></div></section>
-  <p class="muted xs center">الإصدار 5</p>`;
+  <p class="muted xs center">الإصدار 6</p>`;
 }
 A.exportMonth=el=>act(el,async()=>{
   const m=$('#expM').value;if(!m){toast('اختاري الشهر','err');return}
@@ -1380,6 +1435,7 @@ function renderBuilder(){
    <div class="note-box">الحقول من نوع <b>منتج من المخزون + الكمية</b> هي اللي تخصم من المخزون تلقائيًا. حددي لها فئة (مثل صبغة أو أكسجين) عشان تطلع للموظفة منتجات الفئة مباشرة.</div>
    ${f.steps.map((s,si)=>stepCardHtml(s,si)).join('')}
    <button class="btn ghost wide" data-a="fbAddStep">+ إضافة صفحة</button>
+   ${f.id&&isOwner()?`<hr><button class="btn ghost danger-t wide" data-a="fbDelete">${ic.trash} حذف هذا الاستبيان نهائيًا</button><small class="muted xs" style="display:block;margin-top:6px">إذا تبين توقفينه مؤقتًا، شيلي علامة "مفعّل" بدل الحذف.</small>`:''}
    <datalist id="catList">${(S.cats||[]).map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
   </main>
   <footer class="wiz-foot"><button class="btn ghost" data-a="fbExit">إلغاء</button><button class="btn" data-a="fbSave">حفظ الاستبيان</button></footer></div>`;
@@ -1444,6 +1500,11 @@ A.fbSave=el=>act(el,async()=>{
   toast('تم حفظ الاستبيان ✓','ok');
   await loadApp('more');
 });
+A.fbDelete=async el=>{
+  const f=S.fb;if(!f||!f.id)return;
+  if(!await ask('حذف "'+f.name+'" نهائيًا؟','بيختفي من التطبيق، والاستبيانات المفتوحة عليه الحين بتنحذف. السجلات القديمة تبقى محفوظة في الجدول وفي صفحة السجلات. ما تقدرين ترجعينه بعد الحذف.','حذف نهائي',{danger:true}))return;
+  act(el,async()=>{await call('deleteForm',{id:f.id});S.fb=null;toast('تم حذف الاستبيان ✓','ok');await loadApp('more')});
+};
 
 /* =================== تشغيل =================== */
 window.addEventListener('online',()=>{if(S.me)syncDirtyDrafts()});
