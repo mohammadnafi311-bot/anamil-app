@@ -170,6 +170,8 @@ select.inp{background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%
 /* الرئيسية */
 .hello h1{font-size:1.5rem;font-weight:800}
 .form-cards{display:grid;gap:10px}
+.form-pick{display:grid;gap:8px}.pick-l{font-weight:700;font-size:.9rem}
+#formSel{font-weight:700;padding:13px 14px;font-size:1rem}
 .form-card{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,var(--teal-d),var(--teal));color:#fff;border-radius:18px;padding:18px;text-align:start;box-shadow:0 8px 20px rgba(36,80,77,.25)}
 .form-card .fc-ic{width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex:none}
 .form-card b{font-size:1.08rem;display:block}
@@ -776,12 +778,25 @@ A.delDraft=async el=>{
 function tabHome(v){
   const h=new Date().getHours();
   const forms=S.forms.filter(f=>f.active);
+  // اختيار نوع الاستبيان: قائمة منسدلة + بطاقة الاستبيان المختار (ويتذكر آخر اختيار على هذا الجهاز)
+  const sel=forms.find(f=>f.id===LS.get('lastForm',''))||forms[0];
+  const pick=!forms.length?'<p class="empty">لا يوجد استبيان مفعّل.</p>'
+    :forms.length===1?`<div class="form-cards">${formCardHtml(sel)}</div>`
+    :`<div class="form-pick"><label class="pick-l" for="formSel">اختاري نوع الاستبيان</label>
+      <select class="inp" id="formSel">${forms.map(f=>`<option value="${esc(f.id)}"${f.id===sel.id?' selected':''}>${esc(f.name)}</option>`).join('')}</select>
+      <div class="form-cards" id="formGo">${formCardHtml(sel)}</div></div>`;
   v.innerHTML=`<section class="hello"><h1>${h<12?'صباح الخير':'مساء الخير'}، ${esc(firstName(S.me.name))}</h1><p class="muted">${dateLabel()}</p></section>
   <h3 class="sec">استبيان جديد</h3>
-  <div class="form-cards">${forms.map(f=>`<button class="form-card" data-a="startForm" data-id="${esc(f.id)}"><span class="fc-ic">${esc(f.icon||'✦')}</span><span><b>${esc(f.name)}</b><small>${f.steps.length} صفحات</small></span><span class="fc-go">ابدئي ‹</span></button>`).join('')||'<p class="empty">لا يوجد استبيان مفعّل.</p>'}</div>
+  ${pick}
   ${draftsHtml()}
   ${can('dash')?'<div id="homeMore"><div class="skeleton"></div></div>':''}`;
+  const fs=$('#formSel');
+  if(fs)fs.addEventListener('change',()=>{const f=formById(fs.value);if(!f)return;LS.set('lastForm',f.id);$('#formGo').innerHTML=formCardHtml(f)});
   if(can('dash'))loadDash();
+}
+function formCardHtml(f){
+  const n=f.steps.length;
+  return `<button class="form-card" data-a="startForm" data-id="${esc(f.id)}"><span class="fc-ic">${esc(f.icon||'✦')}</span><span><b>${esc(f.name)}</b><small>${n===1?'صفحة واحدة':n===2?'صفحتين':n+' صفحات'}</small></span><span class="fc-go">ابدئي ‹</span></button>`;
 }
 async function loadMyToday(){
   try{
@@ -833,6 +848,7 @@ A.addFreeProduct=el=>productEditSheet(null,el.dataset.name);
 A.startForm=el=>startForm(formById(el.dataset.id));
 function startForm(f,preview){
   if(!f)return;
+  if(!preview)LS.set('lastForm',f.id);
   const data={};
   allFields(f).forEach(x=>{if(x.type==='time'&&x.autoNow==='open')data[x.id]=nowHM()});
   S.wiz={clientId:uuid(),formId:f.id,form:f,step:0,data,shown:{},preview:!!preview,saved:''};
@@ -1388,7 +1404,7 @@ function tabMore(v){
    <hr><p class="muted xs">نسخة احتياطية كاملة بصيغة Excel تُحفظ تلقائيًا كل يوم في Google Drive، ويُحتفظ بآخر 30 نسخة.</p><button class="btn ghost sm" data-a="backupNow">نسخة احتياطية الآن</button><div id="bkRes"></div></section>`:''}
   <section class="card"><h3>حسابي</h3><div class="row2" style="margin-bottom:12px">${avatar(S.me.name,'sm')}<div style="flex:5"><b>${esc(S.me.name)}</b><small>${esc(S.me.roleName||ROLE_NAMES[S.me.role])}</small></div></div>
    <div class="row2"><button class="btn ghost" data-a="changePin">تغيير رمزي</button><button class="btn ghost danger-t" data-a="logout">تسجيل الخروج</button></div></section>
-  <p class="muted xs center">الإصدار 6</p>`;
+  <p class="muted xs center">الإصدار 7</p>`;
 }
 A.exportMonth=el=>act(el,async()=>{
   const m=$('#expM').value;if(!m){toast('اختاري الشهر','err');return}
