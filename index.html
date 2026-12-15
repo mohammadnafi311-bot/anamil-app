@@ -445,6 +445,11 @@ select.inp{background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%
 .tmr.done .t-clock{font-size:1.2rem;color:var(--teal-d)}
 .tmr.done small,.tmr.wait small{color:var(--mut)}
 .tmr .link{color:inherit;text-decoration:underline;font-size:.85rem}
+.sup-bar{background:var(--gold-l);border-bottom:1px solid var(--line);padding:8px 14px}
+.sup-who{font-size:.85rem;color:var(--gold-d)}
+.sup-sw{display:flex;gap:8px;overflow-x:auto;padding:8px 0 2px;-webkit-overflow-scrolling:touch}
+.sup-chip{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:.82rem;white-space:nowrap;color:var(--ink,#2b2b2b)}
+.sup-chip.late{border-color:var(--red);color:var(--red);font-weight:700}
 .late-banner{background:var(--red);color:#fff;border-radius:12px;padding:10px 12px;margin-top:10px;font-weight:700;font-size:.92rem}
 .none-row{margin-top:8px}
 .prod-sel.none{border-style:dashed;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--teal-ll)}
@@ -702,7 +707,7 @@ function applyInit(d,tab,fromCache){
   S.me=d.me;S.salon=d.salon;S.forms=d.forms;S.products=d.products;S.cats=d.cats;S.settings=d.settings||{};S.limits=d.limits||{};S.ratios=d.ratios||{dye:1.5,powder:null};
   // من النسخة المحفوظة: المسودات من الجوال نفسه (الأحدث)، وليس من بيانات الخادم القديمة
   S.drafts=fromCache?Object.values(localDrafts()).sort((a,b)=>String(b.updated).localeCompare(String(a.updated))):mergeDrafts(d.drafts);
-  S.tab=tab||S.tab||'home';S.wiz=null;
+  S.tab=tab||S.tab||'home';S.wiz=null;S.live=null;
   closeAllSheets();renderShell();
   syncDirtyDrafts();
 }
@@ -753,41 +758,133 @@ function localDrafts(){return LS.get(draftKey(),{})}
 function saveLocalDrafts(m){LS.set(draftKey(),m)}
 function mergeDrafts(server){
   const local=localDrafts(),out={};
-  (server||[]).forEach(d=>{out[d.id]={id:d.id,formId:d.formId,step:d.step,data:d.data,updated:d.updated,dirty:false}});
+  (server||[]).forEach(d=>{out[d.id]={id:d.id,formId:d.formId,step:d.step,data:d.data,updated:d.updated,dirty:false,base:clone(d.data),bv:Number((d.data||{})._v)||0}});
   Object.values(local).forEach(d=>{if(d.dirty)out[d.id]=d});
   saveLocalDrafts(out);
   return Object.values(out).sort((a,b)=>String(b.updated).localeCompare(String(a.updated)));
 }
-function persistLocal(dirty){
-  const w=S.wiz;if(!w||w.preview||w.edit)return;
+/* المزامنة بين جوال الموظفة وجوال الاستقبال (صلاحية المتابعة):
+   كل حفظ على الخادم يرفع رقم النسخة _v. إذا جوال ثاني حفظ قبلنا، الخادم يرجّع نسخته وندمج:
+   الحقل اللي تغيّر عندنا من آخر نسخة شفناها يبقى، والباقي ناخذه من الخادم، وأوقات الخطوات بالأحدث */
+const clone=o=>JSON.parse(JSON.stringify(o==null?{}:o));
+const SYS_KEYS={_t:1,_v:1,_sup:1};
+const userPart=d=>{const o={};Object.keys(d||{}).sort().forEach(k=>{if(!SYS_KEYS[k])o[k]=d[k]});return JSON.stringify(o)};
+const sameData=(a,b)=>userPart(a)===userPart(b)&&JSON.stringify((a||{})._t||null)===JSON.stringify((b||{})._t||null);
+function merge3(local,base,server){
+  const out=clone(server),keys={};
+  [local,base||{}].forEach(o=>Object.keys(o||{}).forEach(k=>keys[k]=1));
+  Object.keys(keys).forEach(k=>{
+    if(SYS_KEYS[k])return;
+    if(base&&JSON.stringify(local[k])===JSON.stringify(base[k]))return; // ما تغيّر عندنا: نسخة الخادم
+    if(local[k]===undefined){if(base)delete out[k]}else out[k]=clone(local[k]);
+  });
+  if(local._t||server._t)out._t=mergeT(server._t,local._t);
+  return out;
+}
+// يدمج نسخة الخادم في الاستبيان المفتوح. يرجّع true إذا تغيّر شيء
+function adoptServer(w,sd){
+  const before=JSON.stringify(w.data),f=w.form,oldAct=f.timed?activeIdx(f,w.data):-1;
+  w.data=merge3(w.data,w.base,sd);
+  w.base=clone(sd);w.bv=Number(sd._v)||0;
+  // الطرف الثاني أنهى الخطوة الجارية: ننتقل معه للخطوة الجديدة
+  if(f.timed){const na=activeIdx(f,w.data);if(w.step===oldAct&&na>=0&&na!==oldAct)w.step=na}
+  return JSON.stringify(w.data)!==before;
+}
+// إعادة رسم الاستبيان بعد تحديث من جوال ثاني (بدون ما نقاطع الكتابة في حقل)
+function refreshWiz(w){
+  if(S.wiz!==w||sheets.length)return;
+  const ae=document.activeElement;
+  if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)&&ae.closest('.wiz-body')){w.pendingRender=1;return}
+  w.pendingRender=0;const y=window.scrollY;renderWizard();window.scrollTo(0,y);
+}
+document.addEventListener('focusout',()=>setTimeout(()=>{const w=S.wiz;if(w&&w.pendingRender)refreshWiz(w)},300));
+function saveLocalEntry(w,dirty){
+  if(!w||w.preview||w.edit||w.sup)return;
   const m=localDrafts();
-  m[w.clientId]={id:w.clientId,formId:w.formId,step:w.step,data:w.data,updated:new Date().toISOString().slice(0,16).replace('T',' '),dirty:dirty!==false};
+  m[w.clientId]={id:w.clientId,formId:w.formId,step:w.step,data:w.data,updated:new Date().toISOString().slice(0,16).replace('T',' '),dirty:dirty!==false,base:w.base||null,bv:w.bv==null?null:w.bv};
   saveLocalDrafts(m);
   const i=S.drafts.findIndex(d=>d.id===w.clientId);if(i>=0)S.drafts[i]=m[w.clientId];else S.drafts.unshift(m[w.clientId]);
 }
-let persistT;
+let persistT,syncT;
+// الحفظ على الجوال فورًا، وعلى الخادم بعد ثواني من آخر تعديل (علشان الاستقبال تشوف الشغل أول بأول)
+function persistLocal(dirty){
+  const w=S.wiz;if(!w||w.preview||w.edit)return;
+  if(!w.sup)saveLocalEntry(w,dirty);
+  if(dirty!==false){clearTimeout(syncT);syncT=setTimeout(()=>{if(S.wiz===w)syncDraft(w)},w.sup?1500:6000)}
+}
 function persistSoon(){clearTimeout(persistT);persistT=setTimeout(()=>persistLocal(true),400)}
 function removeLocalDraft(id){const m=localDrafts();delete m[id];saveLocalDrafts(m);S.drafts=S.drafts.filter(d=>d.id!==id)}
-async function syncDraft(){
-  const w=S.wiz;if(!w||w.preview||w.edit)return;
-  const st=$('#saveSt');if(st){st.textContent='جاري الحفظ…';st.classList.remove('bad')}
-  const snap={clientId:w.clientId,formId:w.formId,step:w.step,data:w.data};
-  try{
-    const r=await call('saveDraft',snap);
-    const m=localDrafts();if(m[snap.clientId]){m[snap.clientId].dirty=false;saveLocalDrafts(m)}
-    w.saved=r.saved?'✓ محفوظ '+r.saved:'✓ محفوظ';
-    const s2=$('#saveSt');if(s2&&S.wiz===w){s2.textContent=w.saved;s2.classList.remove('bad')}
-  }catch(e){
-    w.saved='محفوظ على الجوال فقط';
-    const s2=$('#saveSt');if(s2&&S.wiz===w){s2.textContent=w.saved;s2.classList.add('bad')}
+// الاستبيان انحفظ في السجلات من جوال ثاني
+function draftFinished(id){
+  removeLocalDraft(id);
+  if(S.live)S.live=S.live.filter(d=>d.id!==id);
+  const w=S.wiz;
+  if(w&&w.clientId===id){S.wiz=null;renderShell();toast(w.sup?'هذا الاستبيان انتهى وانحفظ في السجلات ✓':'الاستقبال أنهت هذا الاستبيان وانحفظ باسمك ✓','ok')}
+  else if(!w&&S.tab==='home'&&$('#view')&&!sheets.length)renderTab();
+}
+let syncChain=Promise.resolve();
+function syncDraft(w){
+  w=w||S.wiz;if(!w||w.preview||w.edit)return syncChain;
+  syncChain=syncChain.then(()=>doSync(w,0)).catch(()=>{});
+  return syncChain;
+}
+async function doSync(w,tries){
+  // نسخة موجودة على الخادم وما تغيّر شيء من آخر حفظ: ما نرسل
+  if(w.bv>0&&w.base&&sameData(w.data,w.base)){const m=localDrafts();if(m[w.clientId]&&m[w.clientId].dirty){m[w.clientId].dirty=false;saveLocalDrafts(m)}return}
+  const showSt=(t,bad)=>{w.saved=t;const s=$('#saveSt');if(s&&S.wiz===w){s.textContent=t;s.classList.toggle('bad',!!bad)}};
+  const st=$('#saveSt');if(st&&S.wiz===w){st.textContent='جاري الحفظ…';st.classList.remove('bad')}
+  const snap={clientId:w.clientId,formId:w.formId,step:w.step,data:clone(w.data),baseV:w.bv==null?null:w.bv};
+  if(w.sup)snap.sup=1;
+  let r;
+  try{r=await call('saveDraft',snap)}catch(e){showSt(w.sup?'ما انحفظ، تأكدي من الإنترنت':'محفوظ على الجوال فقط',true);return}
+  if(r.done){draftFinished(w.clientId);return}
+  if(r.missing){if(S.wiz===w){S.wiz=null;renderShell();toast('هذا الاستبيان انحذف أو انتهى','err')}return}
+  if(r.conflict){
+    const ch=adoptServer(w,r.draft.data||{});
+    if(!w.sup)saveLocalEntry(w,true);
+    if(ch)refreshWiz(w);
+    if(tries<2)return doSync(w,tries+1);
+    showSt('محفوظ على الجوال فقط',true);return;
   }
+  // نجح: نسخة الخادم = اللي أرسلناه + الأوقات المدموجة
+  const sd=snap.data;if(r.t)sd._t=r.t;else delete sd._t;sd._v=r.v;if(r.sup)sd._sup=r.sup;
+  if(r.t)w.data._t=mergeT(r.t,w.data._t);
+  w.data._v=r.v;if(r.sup)w.data._sup=r.sup;
+  w.base=sd;w.bv=Number(r.v)||0;
+  if(!w.sup){const m=localDrafts();if(m[w.clientId])saveLocalEntry(w,!sameData(w.data,sd))}
+  showSt(r.saved?'✓ محفوظ '+r.saved:'✓ محفوظ');
 }
 async function syncDirtyDrafts(){
-  const m=localDrafts();
-  for(const d of Object.values(m)){
+  for(const d of Object.values(localDrafts())){
     if(!d.dirty)continue;
-    try{await call('saveDraft',{clientId:d.id,formId:d.formId,step:d.step,data:d.data});const mm=localDrafts();if(mm[d.id]){mm[d.id].dirty=false;saveLocalDrafts(mm)}}catch(e){break}
+    try{
+      let r=await call('saveDraft',{clientId:d.id,formId:d.formId,step:d.step,data:d.data,baseV:d.bv==null?null:d.bv});
+      if(r.done){removeLocalDraft(d.id);continue}
+      if(r.conflict){const sd=r.draft.data||{};d.data=merge3(d.data,d.base,sd);d.base=clone(sd);d.bv=Number(sd._v)||0;
+        r=await call('saveDraft',{clientId:d.id,formId:d.formId,step:d.step,data:d.data,baseV:d.bv});if(r.conflict||r.done){if(r.done)removeLocalDraft(d.id);continue}}
+      const mm=localDrafts();if(mm[d.id]){const sd=clone(d.data);if(r.t)sd._t=r.t;sd._v=r.v;if(r.sup)sd._sup=r.sup;mm[d.id].data=sd;mm[d.id].dirty=false;mm[d.id].base=clone(sd);mm[d.id].bv=r.v;saveLocalDrafts(mm)}
+    }catch(e){break}
   }
+}
+// الاستبيان المفتوح: نتفقد هل الطرف الثاني (الموظفة أو الاستقبال) عدّل عليه
+let wizPollBusy=0;
+async function pollWiz(){
+  const w=S.wiz;if(!w||w.preview||w.edit||wizPollBusy||document.hidden)return;
+  if(!w.sup&&!(w.bv>0))return; // ما انرفع للخادم بعد
+  wizPollBusy=1;let r;
+  try{r=await call('getDraft',{clientId:w.clientId})}catch(e){wizPollBusy=0;return}
+  wizPollBusy=0;
+  if(S.wiz!==w)return;
+  if(r.done){draftFinished(w.clientId);return}
+  if(r.missing){if(w.sup){S.wiz=null;renderShell();toast('هذا الاستبيان انحذف','err')}return}
+  const sd=(r.draft&&r.draft.data)||{};
+  if((Number(sd._v)||0)<=(w.bv||0))return;
+  const ch=adoptServer(w,sd);
+  if(!w.sup){
+    saveLocalEntry(w,!sameData(w.data,w.base));
+    if(sd._sup&&sd._sup.at>(w.supSeen||0)){w.supSeen=sd._sup.at;toast(sd._sup.name+' عدّلت على هذا الاستبيان','ok')}
+  }
+  if(ch)refreshWiz(w);
 }
 const formById=id=>S.forms.find(f=>f.id===id);
 const allFields=f=>f.steps.reduce((a,s)=>a.concat(s.fields),[]);
@@ -802,14 +899,62 @@ function draftsHtml(){
 }
 A.resumeDraft=el=>{
   const d=S.drafts.find(x=>x.id===el.dataset.id);const f=d&&formById(d.formId);if(!f)return;
-  S.wiz={clientId:d.id,formId:f.id,form:f,step:Math.min(d.step,f.steps.length),data:JSON.parse(JSON.stringify(d.data||{})),preview:false,saved:d.dirty?'':'✓ محفوظ'};
+  const data=clone(d.data);
+  S.wiz={clientId:d.id,formId:f.id,form:f,step:Math.min(d.step,f.steps.length),data,preview:false,saved:d.dirty?'':'✓ محفوظ',
+    base:d.base!==undefined?d.base:(d.dirty?null:clone(d.data)),bv:d.bv!==undefined?d.bv:(d.dirty?null:Number(data._v)||0),supSeen:(data._sup||{}).at||0};
   renderWizard();
+  pollWiz();
 };
 A.delDraft=async el=>{
   if(!await ask('حذف الاستبيان؟','بيُحذف هذا الاستبيان غير المكتمل، وما يأثر على المخزون.','حذف',{danger:true}))return;
   const id=el.dataset.id;removeLocalDraft(id);
   call('deleteDraft',{clientId:id}).catch(()=>{});
   renderTab();toast('تم الحذف');
+};
+
+/* =================== متابعة الاستبيانات القائمة (صلاحية supervise) =================== */
+let liveBusy=0;
+const liveOthers=()=>(S.live||[]).filter(d=>d.staffId!==S.me.id&&formById(d.formId));
+async function pollLive(){
+  if(!S.me||!can('supervise')||liveBusy||document.hidden)return;
+  liveBusy=1;
+  try{S.live=await call('liveDrafts')}catch(e){}
+  liveBusy=0;
+  drawLive();
+}
+function drawLive(){
+  const b=$('#liveBox');if(b)b.innerHTML=liveHtml();
+  const sw=$('#supSw');if(sw)sw.innerHTML=supSwitchInner();
+}
+function liveInfo(d){
+  const f=formById(d.formId),cf=clientField(f),inf=draftStepInfo(f,d.data);
+  const s=inf?((d.data._t||{}).s||{})[sidOf(f,inf.idx)]:null;
+  return {f,name:cf&&d.data[cf.id]?d.data[cf.id]:'عميلة بدون اسم',inf,clock:s?clockTxt(Date.now()-s):''};
+}
+function liveHtml(){
+  const head=n=>`<h3 class="sec">الاستبيانات القائمة${n?' ('+n+')':''} ${tip('كل استبيان بدأته موظفة وما خلص بعد. اضغطي على أي واحد علشان تتابعينه: تشوفين وقت الخطوة، وتقدرين تنهين الخطوة أو تعبين وتصححين الحقول. السجل يبقى باسم الموظفة.','الاستبيانات القائمة')}</h3>`;
+  if(S.live==null)return head()+'<div class="skeleton"></div>';
+  const ds=liveOthers();
+  if(!ds.length)return head()+'<p class="empty">ما فيه استبيان مفتوح عند الموظفات الحين.</p>';
+  return head(ds.length)+`<div class="list">${ds.map(d=>{const x=liveInfo(d);
+    return `<button class="li" data-a="supOpen" data-id="${esc(d.id)}">${avatar(d.staff,'sm')}<div class="grow"><b>${esc(d.staff)} · ${esc(x.name)}</b><small>${esc(x.f.name)}</small>${x.inf?`<small style="${x.inf.late?'color:var(--red);font-weight:700':''}">⏱ ${esc(x.inf.title)}${x.clock?' · '+x.clock:''}${x.inf.late?' · متأخرة':''}</small>`:''}</div><span class="prog">${x.inf?x.inf.idx+1:Math.min(d.step+1,x.f.steps.length)}/${x.f.steps.length}</span></button>`}).join('')}</div>`;
+}
+// شريط التنقل بين الاستبيانات داخل المتابعة
+function supSwitchInner(){
+  const w=S.wiz;if(!w||!w.sup)return'';
+  const ds=liveOthers().filter(d=>d.id!==w.clientId);
+  if(!ds.length)return '<small class="muted xs">ما فيه استبيانات ثانية مفتوحة</small>';
+  return ds.map(d=>{const x=liveInfo(d);return `<button class="sup-chip ${x.inf&&x.inf.late?'late':''}" data-a="supOpen" data-id="${esc(d.id)}"><b>${esc(firstName(d.staff))}</b> ${esc(x.name)}${x.inf?' · '+esc(x.inf.title):''}</button>`}).join('');
+}
+A.supOpen=el=>{
+  const d=(S.live||[]).find(x=>x.id===el.dataset.id);const f=d&&formById(d.formId);
+  if(!f){toast('هذا الاستبيان ما عاد موجود','err');pollLive();return}
+  const prev=S.wiz;if(prev&&prev.sup){clearTimeout(syncT);syncDraft(prev)}
+  const data=clone(d.data),n=f.steps.length;
+  const act=f.timed?activeIdx(f,data):-1;
+  S.wiz={clientId:d.id,formId:f.id,form:f,step:act>=0?act:Math.min(d.step,n),data,preview:false,saved:'',sup:true,owner:d.staff,ownerId:d.staffId,base:clone(d.data),bv:Number(data._v)||0};
+  renderWizard();
+  pollWiz(); // نتأكد من آخر نسخة
 };
 
 /* =================== الرئيسية =================== */
@@ -824,8 +969,10 @@ function tabHome(v){
   v.innerHTML=`<section class="hello"><h1>${h<12?'صباح الخير':'مساء الخير'}، ${esc(firstName(S.me.name))}</h1><p class="muted">${dateLabel()}</p></section>
   <h3 class="sec">استبيان جديد</h3>
   ${pick}
+  ${can('supervise')?`<div id="liveBox">${liveHtml()}</div>`:''}
   ${draftsHtml()}
   ${can('dash')?'<div id="homeMore"><div class="skeleton"></div></div>':''}`;
+  if(can('supervise'))pollLive();
   const fs=$('#formSel');
   if(fs)fs.addEventListener('change',()=>{const f=formById(fs.value);fs.value='';if(f)startForm(f)});
   if(can('dash'))loadDash();
@@ -886,16 +1033,26 @@ function startForm(f,preview){
   if(!f)return;
   const data={};
   allFields(f).forEach(x=>{if(x.type==='time'&&x.autoNow==='open')data[x.id]=nowHM()});
-  S.wiz={clientId:uuid(),formId:f.id,form:f,step:0,data,shown:{},preview:!!preview,saved:''};
+  S.wiz={clientId:uuid(),formId:f.id,form:f,step:0,data,shown:{},preview:!!preview,saved:'',base:null,bv:0};
   // استبيان بالخطوات: وقت الخطوة الأولى يبدأ مع فتح الاستبيان
-  if(f.timed&&!preview){data._t={s:{},e:{},k:{}};data._t.s[sidOf(f,0)]=Date.now()}
+  if(f.timed&&!preview){data._t={s:{},e:{},k:{},m:{}};data._t.s[sidOf(f,0)]=Date.now();touch(data._t,sidOf(f,0))}
   persistLocal(true);
   renderWizard();
 }
 /* ===== وقت الخطوات ===== */
 const sidOf=(f,i)=>(f.steps[i]&&f.steps[i].sid)||('i'+i);
 const isTimed=w=>!!(w&&w.form.timed&&!w.preview&&!w.edit);
-function tOf(data){const t=data._t=data._t||{};t.s=t.s||{};t.e=t.e||{};t.k=t.k||{};return t}
+function tOf(data){const t=data._t=data._t||{};t.s=t.s||{};t.e=t.e||{};t.k=t.k||{};t.m=t.m||{};return t}
+// وقت آخر تغيير لكل خطوة: علشان الخادم يدمج ضغطات الموظفة والاستقبال صح
+const touch=(t,sid)=>{t.m=t.m||{};t.m[sid]=Date.now()};
+// نفس دمج الخادم (mergeT_): لكل خطوة الأحدث تغييرًا
+function mergeT(a,b){
+  a=a||{};b=b||{};const out={s:{},e:{},k:{},m:{}},sids={};
+  ['s','e','k','m'].forEach(x=>[a,b].forEach(o=>Object.keys(o[x]||{}).forEach(k=>sids[k]=1)));
+  Object.keys(sids).forEach(sid=>{const ma=Number((a.m||{})[sid])||0,mb=Number((b.m||{})[sid])||0,src=mb>=ma?b:a;
+    ['s','e','k'].forEach(x=>{if((src[x]||{})[sid]!==undefined)out[x][sid]=src[x][sid]});if(Math.max(ma,mb))out.m[sid]=Math.max(ma,mb)});
+  return out;
+}
 // الخطوة الجارية: أول خطوة ما انتهت ولا تخطتها الموظفة
 function activeIdx(f,data){const t=(data&&data._t)||{},e=t.e||{},k=t.k||{};for(let i=0;i<f.steps.length;i++){const sid=sidOf(f,i);if(!e[sid]&&!k[sid])return i}return -1}
 const minsBetween=(a,b)=>Math.max(0,Math.round((b-a)/6000)/10);
@@ -911,7 +1068,7 @@ function timerHtml(){
     return `<div class="tmr done big2"><small>✓ خلصت هذه الخطوة في</small><span class="t-clock">${m==null?'—':fmtN(m)+' دقيقة'}</span>${undo&&(!next||!t.e[next])?`<button class="link" data-a="stepUndo">ضغطتي "انتهت الخطوة" بالغلط؟ رجّعيها</button>`:''}</div>`;
   }
   if(i!==act)return `<div class="tmr wait"><b>الخطوة ما بدأت بعد</b><small>يبدأ وقتها لما تنهين الخطوة اللي قبلها.</small></div>`;
-  if(!t.s[sid]){t.s[sid]=Date.now();persistSoon()}
+  if(!t.s[sid]){t.s[sid]=Date.now();touch(t,sid);persistSoon()}
   // عداد كبير في منتصف الصفحة، ويشتغل من أول يوم (التنبيه بس يبدأ بعد ما تنحسب الحدود)
   const lim=limitOf(f,i),late=!!(lim&&(Date.now()-t.s[sid])/60000>lim);
   const card=`<div class="tmr big ${late?'late':''}" id="tmr"><div class="t-lab">⏱ وقت هذه الخطوة</div>
@@ -923,8 +1080,8 @@ function timerHtml(){
 }
 A.stepEnd=()=>{
   const w=S.wiz,f=w.form,i=w.step,t=tOf(w.data),now=Date.now();
-  t.e[sidOf(f,i)]=now;
-  if(i+1<f.steps.length&&!t.s[sidOf(f,i+1)])t.s[sidOf(f,i+1)]=now;
+  t.e[sidOf(f,i)]=now;touch(t,sidOf(f,i));
+  if(i+1<f.steps.length&&!t.s[sidOf(f,i+1)]){t.s[sidOf(f,i+1)]=now;touch(t,sidOf(f,i+1))}
   persistLocal(true);
   if(!validateStep(i,true)){renderWizard();validateStep(i);toast('انحفظ وقت الخطوة ✓ كمّلي الحقول الناقصة ثم اضغطي التالي','err');syncDraft();return}
   w.step++;persistLocal(true);renderWizard();syncDraft();
@@ -933,14 +1090,14 @@ A.stepSkip=async()=>{
   const w=S.wiz,f=w.form,i=w.step;
   if(!await ask('تخطي "'+f.steps[i].title+'"؟','هذه الخطوة ما بتنحسب في الوقت.','تخطي'))return;
   const t=tOf(w.data),now=Date.now(),sid=sidOf(f,i);
-  t.k[sid]=1;delete t.e[sid];
-  if(i+1<f.steps.length)t.s[sidOf(f,i+1)]=now;
+  t.k[sid]=1;delete t.e[sid];touch(t,sid);
+  if(i+1<f.steps.length){t.s[sidOf(f,i+1)]=now;touch(t,sidOf(f,i+1))}
   w.step++;persistLocal(true);renderWizard();syncDraft();
 };
 A.stepUndo=()=>{
   const w=S.wiz,f=w.form,i=w.step,t=tOf(w.data);
-  delete t.e[sidOf(f,i)];
-  if(i+1<f.steps.length)delete t.s[sidOf(f,i+1)];
+  delete t.e[sidOf(f,i)];touch(t,sidOf(f,i));
+  if(i+1<f.steps.length){delete t.s[sidOf(f,i+1)];touch(t,sidOf(f,i+1))}
   persistLocal(true);renderWizard();
 };
 // التنبيه: صوت واهتزاز وشريط أحمر لما الخطوة تتجاوز الحد الأعلى، ويتكرر كل 10 دقائق
@@ -989,6 +1146,21 @@ setInterval(()=>{
       toast(`⚠️ ${cf&&d.data[cf.id]?d.data[cf.id]+': ':''}خطوة "${inf.title}" تجاوزت الوقت المعتاد`,'err');
     });
   }
+  if(!S.me)return;
+  // الاستبيان المفتوح: نجيب تعديلات الجوال الثاني (الاستقبال كل 15 ثانية، الموظفة كل 30)
+  if(w&&!w.preview&&!w.edit&&tickN%(w.sup?15:30)===0)pollWiz();
+  // صلاحية المتابعة: قائمة الاستبيانات القائمة تتحدث كل 20 ثانية، والعدادات كل ثانية، وتنبيه التأخير يوصلها
+  if(can('supervise')){
+    if(tickN%20===0)pollLive();
+    if($('#liveBox'))drawLive();
+    if(tickN%5===0&&S.live)liveOthers().forEach(d=>{
+      if(w&&w.clientId===d.id)return; // المفتوح عندها ينبّه من عداده
+      const x=liveInfo(d);if(!x.inf||!x.inf.late)return;
+      const k=lateKey(d.id,sidOf(x.f,x.inf.idx),x.inf.mins-x.inf.lim);
+      if(alerted[k])return;alerted[k]=1;beep();
+      toast(`⚠️ ${firstName(d.staff)} (${x.name}): خطوة "${x.inf.title}" تجاوزت الوقت المعتاد`,'err');
+    });
+  }
 },1000);
 function renderWizard(){
   const w=S.wiz,f=w.form,n=f.steps.length,review=w.step>=n,st=review?null:f.steps[w.step];
@@ -1005,6 +1177,7 @@ function renderWizard(){
   <header class="wiz-top"><button class="icon-btn" data-a="wizClose" aria-label="إغلاق">${ic.x}</button>
     <div class="wiz-title"><b>${esc(f.name)}${w.preview?' <span class="tag gold">معاينة</span>':''}${w.edit?' <span class="tag gold">تعديل السجل '+esc(w.edit)+'</span>':''}</b><small>${review?'المراجعة والتأكيد':`${unit} ${w.step+1} من ${n} · ${esc(st.title)}`}</small></div>
     <span class="save-st" id="saveSt">${esc(w.saved||'')}</span></header>
+  ${w.sup?`<div class="sup-bar"><div class="sup-who">👁 متابعة استبيان <b>${esc(w.owner)}</b> · التعديل ينحفظ باسمها مع ملاحظة إنك عدّلتِ</div><div class="sup-sw" id="supSw">${supSwitchInner()}</div></div>`:''}
   <div class="steps">${f.steps.map((s,i)=>`<i class="${i<w.step?'done':i===w.step?'cur':''}" ${i<w.step?`data-a="wizJump" data-i="${i}"`:''}></i>`).join('')}<i class="${review?'cur':''}"></i></div>
   <main class="wiz-body">${review?reviewHtml():`<h2 class="step-h">${esc(st.title)}</h2>${st.desc?`<p class="step-desc">${esc(st.desc)}</p>`:''}${T?timerHtml():f.timed&&w.preview?`<div class="tmr big"><div class="t-lab">⏱ وقت هذه الخطوة</div><span class="t-clock">0:00</span><span class="t-live" style="color:#C9C0B0">في المعاينة ما ينحسب الوقت</span></div>`:''}${stepFieldsHtml(st)||(f.timed?'':'<p class="empty">لا توجد حقول في هذه الصفحة.</p>')}`}</main>
   <footer class="wiz-foot">${w.step>0?`<button class="btn ghost" data-a="wizBack">السابق</button>`:''}
@@ -1217,6 +1390,8 @@ A.wizClose=()=>{
   const w=S.wiz;
   if(w.preview){S.wiz=null;renderBuilder();return}
   if(w.edit){ask('الخروج بدون حفظ التعديل؟','السجل يبقى زي ما كان.','خروج').then(ok=>{if(ok){S.wiz=null;renderShell()}});return}
+  // المتابعة: الاستبيان يبقى عند الموظفة، نحفظ تعديلاتك ونرجع للقائمة
+  if(w.sup){clearTimeout(syncT);syncDraft(w);S.tab='home';renderShell();return}
   const s=openSheet(`${sheetHead('الخروج من الاستبيان')}<p class="muted">الاستبيان محفوظ وتقدرين تكملينه من "قيد العمل" في الرئيسية.</p>
   <div style="display:grid;gap:10px;margin-top:14px"><button class="btn" data-k="save">حفظ والخروج</button><button class="btn ghost" data-k="stay">متابعة التعبئة</button><button class="btn ghost danger-t" data-k="del">حذف هذا الاستبيان</button></div>`);
   s.querySelectorAll('[data-k]').forEach(b=>b.onclick=async()=>{
@@ -1263,9 +1438,19 @@ A.wizSubmit=el=>{
       if(S.tab==='records'&&$('#recList'))loadRecords();
       return;
     }
-    persistLocal(true);
-    const r=await call('submitRecord',{clientId:w.clientId,formId:w.formId,data:w.data});
+    clearTimeout(syncT);
+    if(!w.sup)saveLocalEntry(w,true);
+    await syncChain; // ننتظر أي حفظ جاري علشان رقم النسخة يكون الأحدث
+    const r=await call('submitRecord',{clientId:w.clientId,formId:w.formId,data:w.data,baseV:w.bv==null?null:w.bv});
+    if(r.conflict){
+      // الجوال الثاني عدّل قبل التأكيد بلحظات: ندمج ونعرض المراجعة مرة ثانية
+      adoptServer(w,r.draft.data||{});if(!w.sup)saveLocalEntry(w,true);
+      w.step=w.form.steps.length;renderWizard();
+      toast((w.sup?'الموظفة':'الاستقبال')+' عدّلت على الاستبيان قبل لحظات، راجعي وأكدي مرة ثانية','err');
+      return;
+    }
     removeLocalDraft(w.clientId);
+    if(S.live)S.live=S.live.filter(d=>d.id!==w.clientId);
     renderDone(r,w);
   });
 };
@@ -1273,7 +1458,7 @@ function renderDone(r,w){
   S.wiz=null;
   const cf=clientField(w.form);
   app.innerHTML=`<div class="done-screen"><div class="done-ic">${ic.check}</div><h1 style="font-size:1.5rem">تم الحفظ</h1>
-  <p class="muted">${esc(cf&&w.data[cf.id]||'')} · سجل رقم <b>${esc(r.id)}</b></p>
+  <p class="muted">${esc(cf&&w.data[cf.id]||'')} · سجل رقم <b>${esc(r.id)}</b>${w.sup?' · انحفظ باسم '+esc(w.owner):''}</p>
   ${r.uses.length?`<div class="list">${r.uses.map(u=>`<div class="li"><div class="grow"><b>${esc(u.name)}</b><small>${esc(u.field)}${can('stock')?(u.free?' · غير موجود في المخزون (ما انخصم)':(u.tracked===false?' · المنتج كميته غير مسجلة':'')):''}</small></div><span class="qty-neg">-${fmtN(u.amount)} ${esc(u.unit)}</span></div>`).join('')}</div>`:''}
   ${can('stock')&&r.low&&r.low.length?`<div class="alert err" style="width:100%;max-width:460px"><div class="grow"><b>تنبيه مخزون</b><br><small>${r.low.map(p=>esc(p.name)).join('، ')} وصل للحد الأدنى</small></div></div>`:''}
   <div class="acts"><button class="btn big" data-a="startForm" data-id="${esc(w.formId)}">استبيان جديد</button><button class="btn ghost" data-a="goHome">الرئيسية</button></div></div>`;
@@ -1537,6 +1722,7 @@ const PERM_LIST=[
  ['records','سجلات كل الموظفات','تشوف كل الاستبيانات المسجلة وتفاصيلها، مو بس سجلاتها.'],
  ['cancel','إلغاء السجلات','تلغي سجل غلط وترجع كمياته للمخزون. تحتاج صلاحية السجلات.'],
  ['editRec','تعديل السجلات المكتملة','تصحح سجل فيه خطأ (كمية، منتج، بيانات العميلة). فرق الكميات يرجع للمخزون أو ينخصم منه تلقائيًا، والتعديل ينحفظ باسمها. تحتاج صلاحية السجلات.'],
+ ['supervise','متابعة الاستبيانات القائمة','تشوف كل الاستبيانات اللي الموظفات يشتغلن عليها الحين وتتنقل بينها، وتقدر تنهي خطوة أو تعبّي وتصحح حقل بدل الموظفة، ويوصلها تنبيه التأخير. السجل يبقى باسم الموظفة مع ملاحظة إنها عدّلت.'],
  ['dash','أرقام الرئيسية','عدد الخدمات اليوم والشهر، والمنتجات اللي قربت تخلص، ومين تشتغل الحين.'],
  ['reports','التقارير','مقارنة عدد الخدمات والاستهلاك بين الموظفات.'],
  ['team','إدارة الموظفات','تضيف موظفة، وتفتح الحساب المقفل، وتعطي رمز جديد. للموظفات فقط، وما تقدر تعطيهن صلاحيات ولا تحذف أحد.'],
@@ -1647,7 +1833,7 @@ function tabMore(v){
    <hr><p class="muted xs">نسخة احتياطية كاملة بصيغة Excel تُحفظ تلقائيًا كل يوم في Google Drive، ويُحتفظ بآخر 30 نسخة.</p><button class="btn ghost sm" data-a="backupNow">نسخة احتياطية الآن</button><div id="bkRes"></div></section>`:''}
   <section class="card"><h3>حسابي</h3><div class="row2" style="margin-bottom:12px">${avatar(S.me.name,'sm')}<div style="flex:5"><b>${esc(S.me.name)}</b><small>${esc(S.me.roleName||ROLE_NAMES[S.me.role])}</small></div></div>
    <div class="row2"><button class="btn ghost" data-a="changePin">تغيير رمزي</button><button class="btn ghost danger-t" data-a="logout">تسجيل الخروج</button></div></section>
-  <p class="muted xs center">الإصدار 10</p>`;
+  <p class="muted xs center">الإصدار 11</p>`;
 }
 A.exportMonth=el=>act(el,async()=>{
   const m=$('#expM').value;if(!m){toast('اختاري الشهر','err');return}
