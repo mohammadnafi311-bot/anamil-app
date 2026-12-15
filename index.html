@@ -421,6 +421,19 @@ select.inp{background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%
 /* الإصدار 9: وقت الخطوات */
 .step-desc{margin:-10px 2px 14px;color:var(--mut);font-size:.92rem;line-height:1.7}
 .tmr{border-radius:16px;padding:14px;margin-bottom:16px;background:var(--g-navy);color:#F4EEE3;border:1px solid rgba(230,203,140,.3)}
+/* العداد الكبير في منتصف الصفحة */
+.tmr-center{min-height:calc(100vh - 330px);display:flex;flex-direction:column;justify-content:center}
+.tmr.big{text-align:center;padding:26px 16px 18px;border-radius:24px;box-shadow:0 12px 30px rgba(27,36,44,.25)}
+.tmr.big .t-lab{font-size:1rem;color:#C9C0B0}
+.tmr.big .t-clock{display:block;font-size:clamp(4rem,22vw,6.5rem);line-height:1.1;margin:6px 0 4px;letter-spacing:1px}
+.tmr.big .t-live{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;color:#9FD9B8}
+.tmr.big .t-live i{width:9px;height:9px;border-radius:50%;background:#4CD38A;animation:tpulse 1.2s infinite}
+.tmr.big.late .t-live{color:#fff} .tmr.big.late .t-live i{background:#fff}
+.tmr.big .t-acts{flex-direction:column;margin-top:18px}
+.tmr.big .t-acts .btn{min-height:56px;font-size:1.1rem}
+@keyframes tpulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.75)}}
+.tmr.done.big2{text-align:center;padding:18px}
+.tmr.done.big2 .t-clock{display:block;font-size:2.4rem;margin-top:4px}
 .tmr .t-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .tmr .t-clock{font-size:2rem;font-weight:800;color:var(--gold-hi);font-variant-numeric:tabular-nums;direction:ltr}
 .tmr small{color:#C9C0B0;display:block}
@@ -895,13 +908,18 @@ function timerHtml(){
     const m=t.s[sid]?minsBetween(t.s[sid],t.e[sid]):null;
     const next=i+1<f.steps.length?sidOf(f,i+1):null;
     const undo=act===i+1||(act===-1&&i===f.steps.length-1);
-    return `<div class="tmr done"><div class="t-row"><span><small>وقت هذه الخطوة</small><span class="t-clock">${m==null?'—':fmtN(m)+' دقيقة'}</span></span><span>✓</span></div>${undo&&(!next||!t.e[next])?`<button class="link" data-a="stepUndo">ضغطتي "انتهت الخطوة" بالغلط؟ رجّعيها</button>`:''}</div>`;
+    return `<div class="tmr done big2"><small>✓ خلصت هذه الخطوة في</small><span class="t-clock">${m==null?'—':fmtN(m)+' دقيقة'}</span>${undo&&(!next||!t.e[next])?`<button class="link" data-a="stepUndo">ضغطتي "انتهت الخطوة" بالغلط؟ رجّعيها</button>`:''}</div>`;
   }
   if(i!==act)return `<div class="tmr wait"><b>الخطوة ما بدأت بعد</b><small>يبدأ وقتها لما تنهين الخطوة اللي قبلها.</small></div>`;
   if(!t.s[sid]){t.s[sid]=Date.now();persistSoon()}
-  return `<div class="tmr" id="tmr"><div class="t-row"><span><small>وقت الخطوة</small><span class="t-clock" id="tmrClock">${clockTxt(Date.now()-t.s[sid])}</span></span><span style="font-size:1.6rem">⏱</span></div>
-  <div id="tmrLate"></div>
-  <div class="t-acts"><button class="btn gold" data-a="stepEnd">${ic.check} انتهت الخطوة</button>${st.skip?`<button class="btn ghost" data-a="stepSkip">ما تحتاجها العميلة</button>`:''}</div></div>`;
+  // عداد كبير في منتصف الصفحة، ويشتغل من أول يوم (التنبيه بس يبدأ بعد ما تنحسب الحدود)
+  const lim=limitOf(f,i),late=!!(lim&&(Date.now()-t.s[sid])/60000>lim);
+  const card=`<div class="tmr big ${late?'late':''}" id="tmr"><div class="t-lab">⏱ وقت هذه الخطوة</div>
+  <span class="t-clock" id="tmrClock">${clockTxt(Date.now()-t.s[sid])}</span>
+  <span class="t-live"><i></i> يحسب الحين</span>
+  <div id="tmrLate">${late?'<div class="late-banner">⚠️ تجاوزتِ الوقت المعتاد لهذه الخطوة</div>':''}</div>
+  <div class="t-acts"><button class="btn gold" data-a="stepEnd">${ic.check} انتهت الخطوة</button>${st.skip?`<button class="btn ghost" data-a="stepSkip">لا تحتاج (تخطي الخطوة)</button>`:''}</div></div>`;
+  return st.fields.length?card:`<div class="tmr-center">${card}</div>`;
 }
 A.stepEnd=()=>{
   const w=S.wiz,f=w.form,i=w.step,t=tOf(w.data),now=Date.now();
@@ -988,7 +1006,7 @@ function renderWizard(){
     <div class="wiz-title"><b>${esc(f.name)}${w.preview?' <span class="tag gold">معاينة</span>':''}${w.edit?' <span class="tag gold">تعديل السجل '+esc(w.edit)+'</span>':''}</b><small>${review?'المراجعة والتأكيد':`${unit} ${w.step+1} من ${n} · ${esc(st.title)}`}</small></div>
     <span class="save-st" id="saveSt">${esc(w.saved||'')}</span></header>
   <div class="steps">${f.steps.map((s,i)=>`<i class="${i<w.step?'done':i===w.step?'cur':''}" ${i<w.step?`data-a="wizJump" data-i="${i}"`:''}></i>`).join('')}<i class="${review?'cur':''}"></i></div>
-  <main class="wiz-body">${review?reviewHtml():`<h2 class="step-h">${esc(st.title)}</h2>${st.desc?`<p class="step-desc">${esc(st.desc)}</p>`:''}${T?timerHtml():''}${stepFieldsHtml(st)||(f.timed?'':'<p class="empty">لا توجد حقول في هذه الصفحة.</p>')}`}</main>
+  <main class="wiz-body">${review?reviewHtml():`<h2 class="step-h">${esc(st.title)}</h2>${st.desc?`<p class="step-desc">${esc(st.desc)}</p>`:''}${T?timerHtml():f.timed&&w.preview?`<div class="tmr big"><div class="t-lab">⏱ وقت هذه الخطوة</div><span class="t-clock">0:00</span><span class="t-live" style="color:#C9C0B0">في المعاينة ما ينحسب الوقت</span></div>`:''}${stepFieldsHtml(st)||(f.timed?'':'<p class="empty">لا توجد حقول في هذه الصفحة.</p>')}`}</main>
   <footer class="wiz-foot">${w.step>0?`<button class="btn ghost" data-a="wizBack">السابق</button>`:''}
   ${review?`<button class="btn gold big" data-a="wizSubmit" id="submitBtn">${submitTxt}</button>`:nextBtn}</footer></div>`;
   window.scrollTo(0,0);
@@ -1629,7 +1647,7 @@ function tabMore(v){
    <hr><p class="muted xs">نسخة احتياطية كاملة بصيغة Excel تُحفظ تلقائيًا كل يوم في Google Drive، ويُحتفظ بآخر 30 نسخة.</p><button class="btn ghost sm" data-a="backupNow">نسخة احتياطية الآن</button><div id="bkRes"></div></section>`:''}
   <section class="card"><h3>حسابي</h3><div class="row2" style="margin-bottom:12px">${avatar(S.me.name,'sm')}<div style="flex:5"><b>${esc(S.me.name)}</b><small>${esc(S.me.roleName||ROLE_NAMES[S.me.role])}</small></div></div>
    <div class="row2"><button class="btn ghost" data-a="changePin">تغيير رمزي</button><button class="btn ghost danger-t" data-a="logout">تسجيل الخروج</button></div></section>
-  <p class="muted xs center">الإصدار 9</p>`;
+  <p class="muted xs center">الإصدار 10</p>`;
 }
 A.exportMonth=el=>act(el,async()=>{
   const m=$('#expM').value;if(!m){toast('اختاري الشهر','err');return}

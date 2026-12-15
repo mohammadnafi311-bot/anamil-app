@@ -1,7 +1,7 @@
 // يحفظ واجهة التطبيق على الجوال فيفتح فورًا. يعرض النسخة المحفوظة مباشرة ويحدّثها من الشبكة بالخلفية.
 // بيانات الصالون لا تُخزَّن هنا (طلبات الخادم POST ولا تمر على هذا الملف).
 // عند تعديل أي ملف في الواجهة: غيّر رقم CACHE حتى تتحدث الجوالات.
-const CACHE = 'anamil-v8';
+const CACHE = 'anamil-v9';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
