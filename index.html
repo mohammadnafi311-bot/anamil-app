@@ -1627,19 +1627,20 @@ async function deleteProduct(p){
 }
 function moveSheet(p,kind){
   const T={receive:['استلمت بضاعة','كم الكمية اللي وصلت؟ تنضاف على الموجود.'],count:['عدّيت الموجود','كم الموجود عندك فعليًا الحين؟ الرقم اللي تكتبينه يصير هو الرصيد.'],adjust:['تالف أو هدر','كم الكمية اللي راحت؟ تنخصم من الموجود.']}[kind];
-  let unit='base',sign=-1;
+  // إذا المنتج له حجم عبوة: الرقم اللي تكتبينه يُحسب بالعبوات افتراضيًا (3 = 3 عبوات)، والوحدة خيار ثاني
+  let unit=p.pack?'pack':'base',sign=-1;
   const s=openSheet(`${sheetHead(T[0]+' — '+p.name)}<p class="muted">${T[1]}</p>
   ${kind==='receive'&&p.qty===null?'<div class="note-box warn">هذا المنتج كميته غير مسجلة. إذا عندك منه كمية قديمة، سجّليها أول من "عدّيت الموجود". وإلا بيُعتبر الموجود السابق صفرًا.</div>':''}
   ${kind==='count'&&p.qty!==null?`<div class="note-box">المسجل في التطبيق الحين: <b>${fmtN(p.qty)} ${esc(p.unit)}</b></div>`:''}
-  ${p.pack?`<div class="chips" id="unt"><button class="chip on" data-u="base">${esc(p.unit)}</button><button class="chip" data-u="pack">عبوة (${fmtN(p.pack)} ${esc(p.unit)})</button></div>`:''}
-  <div class="field"><input class="inp" id="mvQty" inputmode="decimal" placeholder="الكمية" style="font-size:1.3rem;text-align:center;font-weight:700" autocomplete="off"><small id="mvHint" class="center"></small></div>
+  ${p.pack?`<div class="chips" id="unt"><button class="chip on" data-u="pack">عبوة (${fmtN(p.pack)} ${esc(p.unit)})</button><button class="chip" data-u="base">${esc(p.unit)}</button></div>`:''}
+  <div class="field"><input class="inp" id="mvQty" inputmode="decimal" placeholder="${p.pack?'عدد العبوات':'الكمية'}" style="font-size:1.3rem;text-align:center;font-weight:700" autocomplete="off"><small id="mvHint" class="center"></small></div>
   <div class="field"><input class="inp" id="mvNote" placeholder="${kind==='adjust'?'السبب (مطلوب): انسكب، تالف، انتهت صلاحيته…':kind==='receive'?'ملاحظة (اختياري): المورد، رقم الفاتورة…':'ملاحظة (اختياري)'}"></div>
   <button class="btn wide" id="mvSave">حفظ</button>`);
   const qI=s.querySelector('#mvQty'),hint=s.querySelector('#mvHint');
   const val=()=>{const q=Number(toEn(qI.value));return isNaN(q)?NaN:q*(unit==='pack'?p.pack:1)};
   const upd=()=>{const q=val();hint.textContent=unit==='pack'&&q?'= '+fmtN(q)+' '+p.unit:''};
   qI.oninput=upd;
-  const u=s.querySelector('#unt');if(u)u.onclick=e=>{const b=e.target.closest('[data-u]');if(!b)return;unit=b.dataset.u;u.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b));upd()};
+  const u=s.querySelector('#unt');if(u)u.onclick=e=>{const b=e.target.closest('[data-u]');if(!b)return;unit=b.dataset.u;u.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b));qI.placeholder=unit==='pack'?'عدد العبوات':'الكمية بال'+p.unit;upd()};
   const g=s.querySelector('#sgn');if(g)g.onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;sign=Number(b.dataset.s);g.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b))};
   setTimeout(()=>qI.focus(),300);
   s.querySelector('#mvSave').onclick=e=>{
@@ -1668,16 +1669,28 @@ function productEditSheet(p,prefill){
   <div class="field"><label class="f-lab">حجم العبوة ${tip('كم غرام أو مل في العلبة الوحدة. مثلًا أنبوب الصبغة 60 غ. يفيد عشان تسجلين الاستلام بالعلب بدل الغرامات، وتطلع لك قائمة الطلب بعدد العلب.','حجم العبوة')}</label><input class="inp" id="pPack" inputmode="decimal" value="${p.pack==null?'':p.pack}" placeholder="مثل 60"></div></div>
   <div class="field"><label class="f-lab">نبّهيني إذا نزلت الكمية عن ${tip('لما توصل الكمية لهذا الرقم، يصير المنتج أحمر ويطلع في قائمة الطلب. اختاري رقم يكفيك لين توصل الطلبية الجديدة.','حد التنبيه')}</label><input class="inp" id="pMin" inputmode="decimal" value="${p.min==null?'':p.min}" placeholder="مثل 120"></div>
   ${can('costs')?`<div class="field"><label class="f-lab">سعر شراء العبوة (ر.س) ${tip('سعر العلبة الوحدة اللي تشترينها. منه يحسب التطبيق تكلفة كل خدمة. يظهر لك أنتِ فقط، وللي أعطيتيها صلاحية «الأسعار والتكاليف».','السعر')}</label><input class="inp" id="pPrice" inputmode="decimal" value="${p.price==null?'':p.price}" placeholder="مثل 45"></div>`:''}
-  ${isNew?'<div class="field"><label class="f-lab">الكمية الموجودة الآن (اختياري)</label><input class="inp" id="pInit" inputmode="decimal" placeholder="تقدرين تعبّينها بعدين من «عدّيت الموجود»"></div>':`<label class="switch-row"><input type="checkbox" id="pAct" ${p.active?'checked':''}><span>يظهر للموظفات في الاستبيان (إذا وقفتي استخدامه شيلي العلامة)</span></label>`}
+  ${isNew?'<div class="field"><label class="f-lab" id="pInitLab">الكمية الموجودة الآن (اختياري)</label><input class="inp" id="pInit" inputmode="decimal" placeholder="تقدرين تعبّينها بعدين من «عدّيت الموجود»"><small id="pInitHint" class="center"></small></div>':`<label class="switch-row"><input type="checkbox" id="pAct" ${p.active?'checked':''}><span>يظهر للموظفات في الاستبيان (إذا وقفتي استخدامه شيلي العلامة)</span></label>`}
   <button class="btn wide" id="pSave" style="margin-top:8px">${isNew?'إضافة المنتج':'حفظ التعديل'}</button>`,'tall');
   const cs=s.querySelector('#pCat'),cn=s.querySelector('#pCatNew');
   cs.onchange=()=>{cn.hidden=cs.value!=='__new';if(!cn.hidden)cn.focus()};
+  const g0=id=>{const el=s.querySelector(id);return el?toEn(el.value).trim():''};
+  // الكمية الموجودة: إذا حجم العبوة مكتوب فالرقم يُحسب بالعبوات (3 × 100 مل = 300 مل)، وإذا ما فيه عبوة فبالوحدة
+  const initQty=()=>{const v=g0('#pInit'),pk=Number(g0('#pPack'));if(v===''||isNaN(Number(v)))return v;return pk>0?String(Math.round(Number(v)*pk*1000)/1000):v};
+  const refInit=()=>{
+    if(!isNew)return;
+    const pk=Number(g0('#pPack')),u=s.querySelector('#pUnit').value,v=Number(g0('#pInit'));
+    s.querySelector('#pInitLab').textContent=pk>0?'عدد العبوات الموجودة الآن (اختياري)':'الكمية الموجودة الآن (اختياري)';
+    s.querySelector('#pInit').placeholder=pk>0?'مثل 3 عبوات':'تقدرين تعبّينها بعدين من «عدّيت الموجود»';
+    s.querySelector('#pInitHint').textContent=pk>0&&v>0?'= '+fmtN(Math.round(v*pk*1000)/1000)+' '+u:'';
+  };
+  ['#pPack','#pInit'].forEach(id=>{const el=s.querySelector(id);if(el)el.addEventListener('input',refInit)});
+  s.querySelector('#pUnit').addEventListener('change',refInit);
   s.querySelector('#pSave').onclick=e=>{
     const cat=cs.value==='__new'?cn.value.trim():cs.value;
     if(cs.value==='__new'&&!cat){toast('اكتبي اسم الفئة','err');return}
-    const g=id=>{const el=s.querySelector(id);return el?toEn(el.value).trim():''};
+    const g=g0;
     act(e.currentTarget,async()=>{
-      const np=await call('saveProduct',{id:isNew?'':p.id,name:s.querySelector('#pName').value,cat,unit:s.querySelector('#pUnit').value,pack:g('#pPack'),min:g('#pMin'),price:can('costs')?g('#pPrice'):undefined,initQty:isNew?g('#pInit'):'',active:isNew?true:s.querySelector('#pAct').checked});
+      const np=await call('saveProduct',{id:isNew?'':p.id,name:s.querySelector('#pName').value,cat,unit:s.querySelector('#pUnit').value,pack:g('#pPack'),min:g('#pMin'),price:can('costs')?g('#pPrice'):undefined,initQty:isNew?initQty():'',active:isNew?true:s.querySelector('#pAct').checked});
       if(isNew)S.products.push(np);else{const i=S.products.findIndex(x=>x.id===p.id);if(i>=0)S.products[i]=np}
       if(S.cats.indexOf(np.cat)<0)S.cats.push(np.cat);
       closeAllSheets();toast(isNew?'تمت إضافة المنتج ✓':'تم الحفظ ✓','ok');
@@ -1833,7 +1846,7 @@ function tabMore(v){
    <hr><p class="muted xs">نسخة احتياطية كاملة بصيغة Excel تُحفظ تلقائيًا كل يوم في Google Drive، ويُحتفظ بآخر 30 نسخة.</p><button class="btn ghost sm" data-a="backupNow">نسخة احتياطية الآن</button><div id="bkRes"></div></section>`:''}
   <section class="card"><h3>حسابي</h3><div class="row2" style="margin-bottom:12px">${avatar(S.me.name,'sm')}<div style="flex:5"><b>${esc(S.me.name)}</b><small>${esc(S.me.roleName||ROLE_NAMES[S.me.role])}</small></div></div>
    <div class="row2"><button class="btn ghost" data-a="changePin">تغيير رمزي</button><button class="btn ghost danger-t" data-a="logout">تسجيل الخروج</button></div></section>
-  <p class="muted xs center">الإصدار 11</p>`;
+  <p class="muted xs center">الإصدار 12</p>`;
 }
 A.exportMonth=el=>act(el,async()=>{
   const m=$('#expM').value;if(!m){toast('اختاري الشهر','err');return}
